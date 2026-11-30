@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  AppStream 元数据：给 Linux 原生包与 AppImage 用。
+  appimagetool 缺这个文件时会告警「AppStream upstream metadata is missing」，
+  发行版的软件中心也靠它显示名称、简介和截图。
+-->
+<component type="desktop-application">
+  <id>io.github.boz700908.CPyMO</id>
+
+  <name>CPyMO</name>
+  <summary>Run PyMO visual novels, with screen-reader support</summary>
+
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-only</project_license>
+
+  <description>
+    <p>
+      CPyMO is a portable reimplementation of the PyMO visual novel engine. It runs
+      existing PyMO games on desktop, mobile and console platforms.
+    </p>
+    <p>
+      Besides plain gameplay it can announce dialogue, menus and choices through a
+      screen reader or the platform's text-to-speech service, and it plays short
+      sound cues for navigation, so that a game stays usable without seeing it.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">cpymo.desktop</launchable>
+  <url type="homepage">https://github.com/Strrationalism/CPyMO</url>
+  <url type="bugtracker">https://github.com/Strrationalism/CPyMO/issues</url>
+
+  <developer id="io.github.boz700908">
+    <name>boz700908</name>
+  </developer>
+
+  <provides>
+    <binary>cpymo</binary>
+  </provides>
+
+  <categories>
+    <category>Game</category>
+  </categories>
+
+  <content_rating type="oars-1.1"/>
+
+  <releases>
+    <release version="1.2.0" date="2026-11-17">
+      <description>
+        <p>Accessibility: dialogue and menu announcement, sound cues, and movie playback fixes.</p>
+      </description>
+    </release>
+  </releases>
+</component>

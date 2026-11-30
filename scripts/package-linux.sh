@@ -20,7 +20,8 @@ URL="https://github.com/Strrationalism/CPyMO"
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
 
-mkdir -p "$STAGE/usr/bin" "$STAGE/usr/share/applications" "$OUT"
+mkdir -p "$STAGE/usr/bin" "$STAGE/usr/share/applications" \
+         "$STAGE/usr/share/metainfo" "$OUT"
 install -m 755 "$BIN" "$STAGE/usr/bin/cpymo"
 
 # 游戏打包工具跟主程序放同一个包里（它是独立命令，不影响「单程序」）。
@@ -37,9 +38,14 @@ Type=Application
 Name=CPyMO
 Comment=$DESC
 Exec=cpymo
+Icon=cpymo
 Terminal=false
 Categories=Game;
 EOF
+
+# AppStream 元数据：软件中心靠它显示名称与简介，appimagetool 缺它也会告警。
+install -m 644 "$ROOT/scripts/cpymo.metainfo.xml" \
+    "$STAGE/usr/share/metainfo/cpymo.metainfo.xml"
 
 if ! command -v fpm >/dev/null 2>&1; then
   gem install --no-document fpm || sudo gem install --no-document fpm
@@ -90,8 +96,17 @@ esac
 exec "$HERE/usr/bin/cpymo" "$@"
 EOF
   chmod +x "$APPDIR/AppRun"
-  for icon in "$ROOT/cpymo.png" "$ROOT/icon.png" "$ROOT/cpymo.jpg"; do
-    if [ -f "$icon" ]; then cp "$icon" "$APPDIR/cpymo.png"; break; fi
+  mkdir -p "$APPDIR/usr/share/metainfo"
+  cp "$STAGE/usr/share/metainfo/cpymo.metainfo.xml" "$APPDIR/usr/share/metainfo/"
+  # AppDir 根上必须有可用的 PNG，并复制成 .DirIcon；缺了 appimagetool 会告警
+  # 「AppImage will be created although .DirIcon is not valid」。
+  for icon in "$ROOT/cpymo.png" "$ROOT/icon.png" \
+              "$ROOT/cpymo-backends/sdl2/psv-icon0.png"; do
+    if [ -f "$icon" ]; then
+      cp "$icon" "$APPDIR/cpymo.png"
+      cp "$icon" "$APPDIR/.DirIcon"
+      break
+    fi
   done
 
   echo "--- AppImage ---"

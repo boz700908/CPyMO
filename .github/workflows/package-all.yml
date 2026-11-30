@@ -86,7 +86,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4.4.0
+      - uses: actions/checkout@v5.1.0
 
       - name: Download the bundles just built
         uses: actions/download-artifact@v6.0.0

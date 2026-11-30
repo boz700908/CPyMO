@@ -20,7 +20,6 @@ on:
 env:
   # Customize the CMake build type here (Release, Debug, RelWithDebInfo, etc.)
   BUILD_TYPE: Release
-  HOMEBREW_NO_REQUIRE_TAP_TRUST: 1
   # 安装包（NSP）的 title id：固定常量，不随机、不随构建变化。
   # 末尾 0594d4f = "PyMO" 的 ASCII（50 79 4d 4f），因此不会与别家 homebrew 撞车。
 
@@ -36,7 +35,7 @@ jobs:
         shell: bash
 
     steps:
-    - uses: actions/checkout@v4.4.0
+    - uses: actions/checkout@v5.1.0
       with:
         submodules: true
 
@@ -133,7 +132,7 @@ jobs:
     container: devkitpro/devkitarm:latest
 
     steps:
-    - uses: actions/checkout@v4.4.0
+    - uses: actions/checkout@v5.1.0
       with:
         submodules: true
 
@@ -146,7 +145,7 @@ jobs:
 
     - name: Restore FFmpeg cache
       id: ffmpeg-cache
-      uses: actions/cache@v4
+      uses: actions/cache@v5.1.0
       with:
         path: cpymo-backends/build.FFmpeg.3DS
         key: ffmpeg-3ds-${{ hashFiles('cpymo-backends/3ds/build-3ds-ffmpeg.sh') }}
@@ -185,7 +184,7 @@ jobs:
     container: devkitpro/devkitppc:20230110
 
     steps:
-      - uses: actions/checkout@v4.4.0
+      - uses: actions/checkout@v5.1.0
         with:
           submodules: true
 
@@ -216,7 +215,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v4.4.0
+    - uses: actions/checkout@v5.1.0
       with:
         submodules: true
 
@@ -280,12 +279,14 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v4.4.0
+    - uses: actions/checkout@v5.1.0
       with:
         submodules: true
 
     - name: Setup Ninja
-      uses: ashutoshvarma/setup-ninja@v1.1
+      # ubuntu runner 自带 ninja-build，这里显式装一次以免镜像变动；
+      # 原来用的 ashutoshvarma/setup-ninja@v1.1 还停留在 node12 时代。
+      run: sudo apt-get install -y --no-install-recommends ninja-build
 
     - name: Prepare PSPDEV directory
       run: |
@@ -294,7 +295,7 @@ jobs:
 
     - name: Restore PSPDEV cache
       id: pspdev-cache
-      uses: actions/cache@v4
+      uses: actions/cache@v5.1.0
       with:
         path: /usr/local/pspdev
         key: pspdev-${{ runner.os }}-v1
@@ -316,7 +317,7 @@ jobs:
 
     - name: Restore FFmpeg cache
       id: ffmpeg-cache
-      uses: actions/cache@v4
+      uses: actions/cache@v5.1.0
       with:
         path: cpymo-backends/build.FFmpeg.PSP
         key: ffmpeg-psp-${{ hashFiles('cpymo-backends/sdl2/build-psp-ffmpeg.sh') }}
@@ -358,13 +359,13 @@ jobs:
     container: emscripten/emsdk:latest
 
     steps:
-    - uses: actions/checkout@v4.4.0
+    - uses: actions/checkout@v5.1.0
       with:
         submodules: true
 
     - name: Restore FFmpeg cache
       id: ffmpeg-cache
-      uses: actions/cache@v4
+      uses: actions/cache@v5.1.0
       with:
         path: cpymo-backends/build.FFmpeg.Emscripten
         key: ffmpeg-emscripten-${{ hashFiles('cpymo-backends/sdl2/build-emscripten-ffmpeg.sh') }}
@@ -436,12 +437,12 @@ jobs:
     runs-on: ubuntu-22.04
 
     steps:
-    - uses: actions/checkout@v4.4.0
+    - uses: actions/checkout@v5.1.0
       with:
         submodules: true
 
     - name: Setup JDK
-      uses: actions/setup-java@v4.9.1
+      uses: actions/setup-java@v5.7.0
       with:
         java-version: '17'
         distribution: 'microsoft'
@@ -454,7 +455,7 @@ jobs:
 
     - name: Restore FFmpeg cache
       id: ffmpeg-cache
-      uses: actions/cache@v4
+      uses: actions/cache@v5.1.0
       with:
         path: cpymo-backends/android/ffmpeg-android-maker/output
         key: ffmpeg-android-${{ hashFiles('cpymo-backends/android/build-android-ffmpeg.sh') }}-v1
@@ -489,7 +490,7 @@ jobs:
         test "$built" = 1
 
     - name: Restore Gradle cache
-      uses: actions/cache@v4
+      uses: actions/cache@v5.1.0
       with:
         path: |
           ~/.gradle/caches
@@ -539,7 +540,7 @@ jobs:
     runs-on: 'windows-latest'
 
     steps:
-    - uses: actions/checkout@v4.4.0
+    - uses: actions/checkout@v5.1.0
       with:
         submodules: true
 
@@ -547,10 +548,16 @@ jobs:
       uses: ilammy/msvc-dev-cmd@v1.13.0
 
     - name: Set up NASM
-      uses: ilammy/setup-nasm@v1.3.1
+      # windows runner 镜像自带 NASM；原来用的 ilammy/setup-nasm 仍停在 node20。
+      shell: pwsh
+      run: |
+        if (-not (Get-Command nasm -ErrorAction SilentlyContinue)) {
+          choco install nasm -y --no-progress
+        }
+        nasm -v
 
     - name: Restore vcpkg binary cache
-      uses: actions/cache@v4
+      uses: actions/cache@v5.1.0
       with:
         # 只缓存二进制产物。vcpkg/downloads 一旦进缓存，恢复时会把 vcpkg/ 目录一并建出来，
         # 紧接的 git clone 就撞上「目标已存在」而失败（Windows 上必现）。
@@ -601,15 +608,20 @@ jobs:
         shell: msys2 {0}
 
     steps:
-    - uses: actions/checkout@v4.4.0
+    - uses: actions/checkout@v5.1.0
       with:
         submodules: true
 
     - uses: msys2/setup-msys2@v2.33.0
       with:
         msystem: MINGW32
+        # MINGW32（32 位）已被 MSYS2 标记弃用，但 win32 产物仍需要它；
+        # 显式确认，免得每个 job 都刷一条 warning。
+        suppress-deprecation-warnings: msystem-mingw32
         update: true
-        cache: true
+        # 这里的 install 列表与 build-text 完全相同，两个 job 并发时会去写同一个
+        # 缓存键，后到的那个报 Unable to reserve cache；UWP 本就最慢，关掉缓存。
+        cache: false
         # mingw-w64-i686-make 已从 MSYS2 仓库移除（pacman 报 target not found），
         # 改用 MSYS2 自带的 make；MINGW32 环境的 gcc 仍在 PATH 里，产物同样是 32 位 exe。
         install: mingw-w64-i686-toolchain make unzip
@@ -651,7 +663,7 @@ jobs:
     runs-on: 'ubuntu-latest'
 
     steps:
-    - uses: actions/checkout@v4.4.0
+    - uses: actions/checkout@v5.1.0
       with:
         submodules: true
 
@@ -727,7 +739,7 @@ jobs:
             vcpkg-path: "/home/runner/work/CPyMO/CPyMO/vcpkg/scripts/buildsystems/vcpkg.cmake"
 
     steps:
-    - uses: actions/checkout@v4.4.0
+    - uses: actions/checkout@v5.1.0
       with:
         submodules: 'recursive'
 
@@ -737,8 +749,15 @@ jobs:
         arch: ${{ matrix.arch }}
 
     - name: Setup NASM
-      uses: ilammy/setup-nasm@v1.3.1
       if: ${{ runner.os != 'Windows' }}
+      # 原来用的 ilammy/setup-nasm 仍停在 node20，这里直接用系统包管理器。
+      run: |
+        if [ "$RUNNER_OS" = "macOS" ]; then
+          brew install nasm
+        else
+          sudo apt-get install -y --no-install-recommends nasm
+        fi
+        nasm -v
 
     - name: Setup Dependents for MacOS
       if: ${{ runner.os == 'macOS' }}
@@ -763,7 +782,7 @@ jobs:
           libegl1-mesa-dev
 
     - name: Restore vcpkg binary cache
-      uses: actions/cache@v4
+      uses: actions/cache@v5.1.0
       with:
         # 只缓存二进制产物。vcpkg/downloads 一旦进缓存，恢复时会把 vcpkg/ 目录一并建出来，
         # 紧接的 git clone 就撞上「目标已存在」而失败（Windows 上必现）。
@@ -884,7 +903,7 @@ jobs:
     runs-on: macos-latest
 
     steps:
-      - uses: actions/checkout@v4.4.0
+      - uses: actions/checkout@v5.1.0
         with:
           submodules: 'recursive'
 
@@ -917,7 +936,7 @@ jobs:
       # ---- iOS 两版 ----
       - name: Restore FFmpeg cache (iOS)
         id: ffmpeg-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5.1.0
         with:
           path: cpymo-backends/ios/FFmpeg-iOS-build-script/thin/arm64
           key: ffmpeg-ios-arm64-${{ hashFiles('cpymo-backends/ios/FFmpeg-iOS-build-script/build-ffmpeg.sh') }}
@@ -980,7 +999,7 @@ jobs:
 
       # ---- 桌面四版（普通 / 无障碍 × x64 / Apple Silicon） ----
       - name: Restore vcpkg binary cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5.1.0
         with:
           path: ${{ github.workspace }}/.vcpkg-binary-cache
           key: vcpkg-bin-macOS-${{ github.run_id }}
@@ -1069,7 +1088,7 @@ jobs:
         os: [ 'windows-latest', 'ubuntu-latest' ]
 
     steps:
-      - uses: actions/checkout@v4.4.0
+      - uses: actions/checkout@v5.1.0
         with:
           submodules: 'recursive'
 
@@ -1077,6 +1096,9 @@ jobs:
         if: ${{ runner.os == 'Windows' }}
         with:
           msystem: MINGW32
+          # MINGW32（32 位）已被 MSYS2 标记弃用，但 win32 产物仍需要它；
+          # 显式确认，免得每个 job 都刷一条 warning。
+          suppress-deprecation-warnings: msystem-mingw32
           update: true
           install: mingw-w64-i686-toolchain make
 
@@ -1115,7 +1137,7 @@ jobs:
         os: [ 'windows-latest', 'ubuntu-latest' ]
 
     steps:
-      - uses: actions/checkout@v4.4.0
+      - uses: actions/checkout@v5.1.0
         with:
           submodules: 'recursive'
 
@@ -1123,6 +1145,9 @@ jobs:
         if: ${{ runner.os == 'Windows' }}
         with:
           msystem: MINGW32
+          # MINGW32（32 位）已被 MSYS2 标记弃用，但 win32 产物仍需要它；
+          # 显式确认，免得每个 job 都刷一条 warning。
+          suppress-deprecation-warnings: msystem-mingw32
           update: true
           install: mingw-w64-i686-toolchain make
 
