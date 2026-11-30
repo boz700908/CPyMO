@@ -48,7 +48,19 @@ typedef struct {
 	float video_current_frame_time;
 
 	char *current_bgm_name;
+
+	bool has_audio_track;
 } cpymo_movie;
+
+static bool cpymo_movie_has_audio_track(const AVFormatContext *format_context)
+{
+	for (unsigned int i = 0; i < format_context->nb_streams; ++i) {
+		const AVCodecParameters *par = format_context->streams[i]->codecpar;
+		if (par && par->codec_type == AVMEDIA_TYPE_AUDIO) return true;
+	}
+
+	return false;
+}
 
 static error_t cpymo_movie_send_packets(cpymo_movie *m)
 {
@@ -181,15 +193,19 @@ static void cpymo_movie_delete(cpymo_engine *e, void *ui_data)
 {
 	cpymo_movie *m = (cpymo_movie *)ui_data;
 
-	cpymo_audio_bgm_stop(e);
+	/* 视频没有音频轨时音频层全程不参与，这里也不该去停/恢复 BGM。 */
+	if (m->has_audio_track) {
+		cpymo_audio_bgm_stop(e);
 
-	if (m->current_bgm_name) {
-		cpymo_audio_bgm_play(
-			e, 
-			cpymo_str_pure(m->current_bgm_name), 
-			true);
-		free(m->current_bgm_name);
+		if (m->current_bgm_name) {
+			cpymo_audio_bgm_play(
+				e, 
+				cpymo_str_pure(m->current_bgm_name), 
+				true);
+		}
 	}
+
+	if (m->current_bgm_name) free(m->current_bgm_name);
 
 	if (m->video_frame) av_frame_free(&m->video_frame);
 	if (m->packet) av_packet_free(&m->packet);
@@ -222,13 +238,13 @@ error_t cpymo_movie_play(cpymo_engine * e, cpymo_str videoname)
 		}
 	}
 
-	cpymo_audio_bgm_stop(e);
-	cpymo_audio_se_stop(e);
-	cpymo_audio_vo_stop(e);
-
 	switch (cpymo_backend_movie_how_to_play()) {
 	case cpymo_backend_movie_how_to_play_unsupported:
+		cpymo_audio_bgm_stop(e);
+		cpymo_audio_se_stop(e);
+		cpymo_audio_vo_stop(e);
 		printf("[Warning] This platform does not support video playing.\n");
+		if (current_bgm_name) free(current_bgm_name);
 		return CPYMO_ERR_SUCC;
 	case cpymo_backend_movie_how_to_play_send_surface:
 		break;
@@ -251,6 +267,7 @@ error_t cpymo_movie_play(cpymo_engine * e, cpymo_str videoname)
 	#endif
 
 	m->current_bgm_name = current_bgm_name;
+	m->has_audio_track = false;
 	m->format_context = NULL;
 	m->video_codec_context = NULL;
 	m->no_more_content = false;
@@ -327,6 +344,14 @@ error_t cpymo_movie_play(cpymo_engine * e, cpymo_str videoname)
 	averr = avformat_find_stream_info(m->format_context, NULL);
 	THROW_AVERR(averr < 0, CPYMO_ERR_NOT_FOUND);
 
+	m->has_audio_track = cpymo_movie_has_audio_track(m->format_context);
+
+	if (m->has_audio_track) {
+		cpymo_audio_bgm_stop(e);
+		cpymo_audio_se_stop(e);
+		cpymo_audio_vo_stop(e);
+	}
+
 	m->video_stream_index = av_find_best_stream(m->format_context, AVMEDIA_TYPE_VIDEO, -1, -1, NULL, 0);
 	THROW(m->video_stream_index < 0, CPYMO_ERR_NOT_FOUND, "[Error] Could not find video stream");
 
@@ -376,8 +401,12 @@ error_t cpymo_movie_play(cpymo_engine * e, cpymo_str videoname)
 
 	m->backend_inited = true;
 
-	err = cpymo_audio_play_video(e, path);
-	THROW(err != CPYMO_ERR_SUCC, err, "[Error] Can not open audio.");
+	/* 视频没有音频轨：音频层什么都不做（不报错、不动 BGM、不占通道），只放画面。 */
+	if (m->has_audio_track) {
+		err = cpymo_audio_play_video(e, path);
+		THROW(err != CPYMO_ERR_SUCC, err, "[Error] Can not open audio.");
+	}
+
 	cpymo_movie_send_video_frame_to_backend(m);
 	
 	free(path);

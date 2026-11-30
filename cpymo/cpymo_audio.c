@@ -386,7 +386,9 @@ static error_t cpymo_audio_channel_play_file(
 	
 	c->stream_id = av_find_best_stream(
 		c->format_context, AVMEDIA_TYPE_AUDIO, -1, -1, NULL, 0);
-	if (result != 0) {
+	/* 这里原先误判的是上一次 avformat_find_stream_info 的 result，
+	   文件没有音频轨时 stream_id 为负却照样往下走，会用 streams[-1] 越界读。 */
+	if (c->stream_id < 0) {
 		cpymo_audio_channel_reset_unsafe(c);
 		printf("[Error] Can not find best stream from %s.\n", filename);
 		return CPYMO_ERR_BAD_FILE_FORMAT;
@@ -836,8 +838,10 @@ error_t cpymo_audio_vo_play(struct cpymo_engine *e, cpymo_str voname)
 
 void cpymo_audio_vo_stop(struct cpymo_engine *e) {}
 
+/* 与 bgm/se/vo 的桩保持一致：没有音频时什么都不做即为成功。
+   否则禁用音频的平台播放视频会因「取不到音频」而直接退出播放。 */
 error_t cpymo_audio_play_video(struct cpymo_engine *e, const char *path) 
-{ return CPYMO_ERR_UNSUPPORTED; }
+{ return CPYMO_ERR_SUCC; }
 
 bool cpymo_audio_channel_is_playing(size_t cid, cpymo_audio_system *s)
 { return false; }
