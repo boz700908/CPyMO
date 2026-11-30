@@ -231,7 +231,16 @@ jobs:
         # 只有 54 个包，不含 SDL2 与音频库，install 会直接报 `target not found: sdl2`；
         # nightly 系列（packages-snapshot-20261111.65.1）里这些包齐全，所以显式选它。
         export VITASDK_CHANNEL=nightly
-        ./bootstrap-vitasdk.sh
+        # 种子（vdpm-<ver>-<host>.tar.bz2 及其 .sha256 侧车）从 GitHub Release 下载，
+        # 侧车偶发 5xx/超时会让 bootstrap 误判「该 host 没有发布种子」并 exit 1。
+        # 这里重试三次，每次清掉半成品，避免残留状态影响下一轮。
+        for attempt in 1 2 3; do
+          if ./bootstrap-vitasdk.sh; then break; fi
+          echo "bootstrap-vitasdk.sh failed on attempt $attempt"
+          rm -rf "$VITASDK"
+          if [ "$attempt" = 3 ]; then exit 1; fi
+          sleep 15
+        done
         # Use the frontend the bootstrap installed. Current releases put the
         # package client at libexec/vdpm/pacman, while the clone's legacy
         # ./vdpm script still looks for bin/pacman.
@@ -880,7 +889,7 @@ jobs:
           submodules: 'recursive'
 
       - name: Setup Dependents for MacOS
-        run: brew install pkg-config autoconf autoconf-archive automake libtool
+        run: brew install pkg-config autoconf autoconf-archive automake libtool nasm
 
       # ---- 命令行版（不依赖 vcpkg，先出产物） ----
       - name: Build CPyMO Text
