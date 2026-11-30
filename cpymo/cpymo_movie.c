@@ -47,7 +47,7 @@ typedef struct {
 	float current_time;
 	float video_current_frame_time;
 
-	char *current_bgm_name;
+	char *current_bgm_name, *current_se_name;
 
 	bool has_audio_track;
 } cpymo_movie;
@@ -193,7 +193,7 @@ static void cpymo_movie_delete(cpymo_engine *e, void *ui_data)
 {
 	cpymo_movie *m = (cpymo_movie *)ui_data;
 
-	/* 视频没有音频轨时音频层全程不参与，这里也不该去停/恢复 BGM。 */
+	/* 视频没有音频轨时音频层全程不参与，这里也不该去停/恢复 BGM / SE。 */
 	if (m->has_audio_track) {
 		cpymo_audio_bgm_stop(e);
 
@@ -203,9 +203,21 @@ static void cpymo_movie_delete(cpymo_engine *e, void *ui_data)
 				cpymo_str_pure(m->current_bgm_name), 
 				true);
 		}
+
+		/* 循环音效（如环境音、风扇）同样要接回去；一次性音效不在 bgm/se_name 里，
+		   本来也不该重放。 */
+		cpymo_audio_se_stop(e);
+
+		if (m->current_se_name) {
+			cpymo_audio_se_play(
+				e,
+				cpymo_str_pure(m->current_se_name),
+				true);
+		}
 	}
 
 	if (m->current_bgm_name) free(m->current_bgm_name);
+	if (m->current_se_name) free(m->current_se_name);
 
 	if (m->video_frame) av_frame_free(&m->video_frame);
 	if (m->packet) av_packet_free(&m->packet);
@@ -227,24 +239,32 @@ static void cpymo_movie_delete(cpymo_engine *e, void *ui_data)
 
 error_t cpymo_movie_play(cpymo_engine * e, cpymo_str videoname)
 {
-	char *current_bgm_name = NULL;
+	char *current_bgm_name = NULL, *current_se_name = NULL;
 
 	{
-		const char *current_bgm_name_src = cpymo_audio_get_bgm_name(e);
-		if (current_bgm_name_src) {
-			current_bgm_name = (char *)malloc(strlen(current_bgm_name_src) + 1);
-			if (current_bgm_name)
-				strcpy(current_bgm_name, current_bgm_name_src);
+		const char *name = cpymo_audio_get_bgm_name(e);
+		if (name && *name) {
+			current_bgm_name = (char *)malloc(strlen(name) + 1);
+			if (current_bgm_name) strcpy(current_bgm_name, name);
+		}
+	}
+
+	/* bgm_name / se_name 只在循环播放时才有值，正好就是「需要恢复的循环事件」。 */
+	{
+		const char *name = cpymo_audio_get_se_name(e);
+		if (name && *name) {
+			current_se_name = (char *)malloc(strlen(name) + 1);
+			if (current_se_name) strcpy(current_se_name, name);
 		}
 	}
 
 	switch (cpymo_backend_movie_how_to_play()) {
 	case cpymo_backend_movie_how_to_play_unsupported:
-		cpymo_audio_bgm_stop(e);
-		cpymo_audio_se_stop(e);
-		cpymo_audio_vo_stop(e);
+		/* 视频放不出来就等于什么都没发生，音频层不该被牵动
+		   （原来这里会停掉 bgm/se/vo 且事后不再恢复，音乐永久消失）。 */
 		printf("[Warning] This platform does not support video playing.\n");
 		if (current_bgm_name) free(current_bgm_name);
+		if (current_se_name) free(current_se_name);
 		return CPYMO_ERR_SUCC;
 	case cpymo_backend_movie_how_to_play_send_surface:
 		break;
@@ -267,6 +287,7 @@ error_t cpymo_movie_play(cpymo_engine * e, cpymo_str videoname)
 	#endif
 
 	m->current_bgm_name = current_bgm_name;
+	m->current_se_name = current_se_name;
 	m->has_audio_track = false;
 	m->format_context = NULL;
 	m->video_codec_context = NULL;
