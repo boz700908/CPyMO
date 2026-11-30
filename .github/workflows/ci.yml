@@ -614,10 +614,7 @@ jobs:
 
     - uses: msys2/setup-msys2@v2.33.0
       with:
-        msystem: MINGW32
-        # MINGW32（32 位）已被 MSYS2 标记弃用，但 win32 产物仍需要它；
-        # 显式确认，免得每个 job 都刷一条 warning。
-        suppress-deprecation-warnings: msystem-mingw32
+        msystem: UCRT64
         update: true
         # 这里的 install 列表与 build-text 完全相同，两个 job 并发时会去写同一个
         # 缓存键，后到的那个报 Unable to reserve cache；UWP 本就最慢，关掉缓存。
@@ -628,6 +625,10 @@ jobs:
 
     - name: 'Build'
       run: |
+        # MSYS2 弃用的是 MINGW32 这个「环境」，32 位工具链包本身还在仓库里。
+        # 所以环境用未弃用的 UCRT64，再把 /mingw32/bin 前置到 PATH，
+        # 效果等同于原来的 MINGW32 环境，产物仍是 32 位 exe。
+        export PATH="/mingw32/bin:$PATH"
         wget https://www.libsdl.org/release/SDL-devel-1.2.15-mingw32.tar.gz
         wget https://www.libsdl.org/projects/SDL_mixer/release/SDL_mixer-devel-1.2.12-VC.zip
         tar -xf SDL-devel-1.2.15-mingw32.tar.gz
@@ -1095,10 +1096,7 @@ jobs:
       - uses: msys2/setup-msys2@v2.33.0
         if: ${{ runner.os == 'Windows' }}
         with:
-          msystem: MINGW32
-          # MINGW32（32 位）已被 MSYS2 标记弃用，但 win32 产物仍需要它；
-          # 显式确认，免得每个 job 都刷一条 warning。
-          suppress-deprecation-warnings: msystem-mingw32
+          msystem: UCRT64
           update: true
           install: mingw-w64-i686-toolchain make
 
@@ -1113,6 +1111,8 @@ jobs:
         shell: msys2 {0}
         if: ${{ runner.os == 'Windows' }}
         run: |
+          # 见上：UCRT64 环境 + /mingw32/bin 前置 = 原来的 32 位工具链。
+          export PATH="/mingw32/bin:$PATH"
           cd cpymo-backends/ascii-art/
           make -j LUA=1
           strip ./cpymo-ascii-art.exe
@@ -1144,10 +1144,7 @@ jobs:
       - uses: msys2/setup-msys2@v2.33.0
         if: ${{ runner.os == 'Windows' }}
         with:
-          msystem: MINGW32
-          # MINGW32（32 位）已被 MSYS2 标记弃用，但 win32 产物仍需要它；
-          # 显式确认，免得每个 job 都刷一条 warning。
-          suppress-deprecation-warnings: msystem-mingw32
+          msystem: UCRT64
           update: true
           install: mingw-w64-i686-toolchain make
 
@@ -1163,6 +1160,8 @@ jobs:
         shell: msys2 {0}
         if: ${{ runner.os == 'Windows' }}
         run: |
+          # 见上：UCRT64 环境 + /mingw32/bin 前置 = 原来的 32 位工具链。
+          export PATH="/mingw32/bin:$PATH"
           cd cpymo-backends/text/
           make -j
           strip cpymo-text.exe
