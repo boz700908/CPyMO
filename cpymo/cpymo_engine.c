@@ -477,7 +477,60 @@ void cpymo_a11y_speech_note_input(void)
 	cpymo_a11y_speech.last_input = cpymo_a11y_speech.now;
 }
 
-void cpymo_a11y_speak(const char *text)
+/* 脚本里的换行有两种写法：真正的控制字符，以及文本中字面的 "\n" / "\r"。
+ * cpymo_textbox_add_char 的 EAT_NEWLINE 正好认这三个（"\t" 不在其中，
+ * 字面的 "\t" 在显示层就是普通两个字符，这里也不动它）。
+ * 原样交给 TTS 会被逐个念出来，于是朗读前统一压成一个停顿。
+ * 只作用于朗读文本，显示、回顾与存档都保持原样。 */
+static bool cpymo_a11y_is_blank(const char *p, int *eat, bool *is_newline)
+{
+	unsigned char c = (unsigned char)*p;
+	if (c == '\n' || c == '\r' || c == '\v' || c == '\f') {
+		*eat = 1; *is_newline = true; return true;
+	}
+	if (c == '\\') {
+		char next = p[1];
+		if (next == 'n' || next == 'r') {
+			*eat = 2; *is_newline = true; return true;
+		}
+	}
+	if (c == ' ' || c == '\t') { *eat = 1; *is_newline = false; return true; }
+	if (c < 0x20 || c == 0x7F) { *eat = 1; *is_newline = false; return true; }
+	return false;
+}
+
+static char *cpymo_a11y_sanitize(const char *text)
+{
+	size_t cap = strlen(text) * 3 + 1;   /* “，”占三字节，空白只会更短 */
+	char *out = (char *)malloc(cap);
+	if (out == NULL) return NULL;
+
+	size_t n = 0, last_content = 0;
+	bool last_sep = true;                /* 开头不要停顿 */
+	const char *p = text;
+	while (*p) {
+		int eat = 0;
+		bool is_newline = false;
+		if (!cpymo_a11y_is_blank(p, &eat, &is_newline)) {
+			out[n++] = *p++;
+			last_content = n;
+			last_sep = false;
+			continue;
+		}
+		p += eat;
+		if (last_sep) continue;          /* 连续空白/换行只留一个分隔 */
+		if (is_newline) {
+			out[n++] = (char)0xEF;
+			out[n++] = (char)0xBC;
+			out[n++] = (char)0x8C;
+		} else out[n++] = ' ';
+		last_sep = true;
+	}
+	out[last_content] = '\0';            /* 去掉结尾的停顿 */
+	return out;
+}
+
+static void cpymo_a11y_speak_raw(const char *text)
 {
 	if (!text || text[0] == '\0') return;
 
@@ -514,6 +567,17 @@ void cpymo_a11y_speak(const char *text)
 	}
 
 	cpymo_a11y_start(text);
+}
+
+void cpymo_a11y_speak(const char *text)
+{
+	if (!text || text[0] == '\0') return;
+
+	/* 先滤掉换行与字面转义，再进队列：队列里的重复判断也按洁净文本比 */
+	char *clean = cpymo_a11y_sanitize(text);
+	if (clean == NULL) return;
+	if (clean[0] != '\0') cpymo_a11y_speak_raw(clean);
+	free(clean);
 }
 
 void cpymo_a11y_speech_tick(void)
