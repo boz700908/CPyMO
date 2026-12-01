@@ -153,7 +153,49 @@ static error_t cpymo_interpreter_dispatch(cpymo_str command, cpymo_interpreter *
 #define EXEC_CONTVAL_OK 1
 #define EXEC_CONTVAL_INTERPRETER_UPDATED 2
 
-error_t cpymo_interpreter_execute_step(cpymo_interpreter * interpreter, cpymo_engine *engine)
+/* 场景鉴赏重播收尾：恢复进入欣赏前的 BGM、把脚本送回调用 #scenes 的下一行，
+   再重新打开鉴赏页。返回 SUCC 表示已接管，调用方直接返回即可；
+   失败时调用方照原样处理（例如打不开鉴赏就当非重播继续）。 */
+static error_t cpymo_interpreter_extra_replay_end(
+	cpymo_interpreter *interpreter, struct cpymo_engine *engine)
+{
+	if (engine->extra_bgm)
+		cpymo_audio_bgm_play(engine, cpymo_str_pure(engine->extra_bgm), true);
+
+	char *back_script = NULL;
+	size_t back_line = 0;
+	if (engine->extra_return_script) {
+		back_script = cpymo_str_copy_malloc(
+			cpymo_str_pure(engine->extra_return_script));
+		back_line = engine->extra_return_line;
+	}
+
+	cpymo_engine_extra_replay_clear(engine);
+
+	if (back_script) {
+		bool own_script = interpreter->own_script;
+		interpreter->own_script = false;
+		cpymo_script *old_script = interpreter->script;
+		cpymo_interpreter *caller = interpreter->caller;
+		interpreter->caller = NULL;
+		cpymo_interpreter_free(interpreter);
+		error_t err = cpymo_interpreter_init_script(
+			interpreter,
+			cpymo_str_pure(back_script),
+			&engine->assetloader,
+			caller);
+		if (own_script) cpymo_script_free(old_script);
+		free(back_script);
+		CPYMO_THROW(err);
+		err = cpymo_interpreter_goto_line(interpreter, back_line);
+		CPYMO_THROW(err);
+	}
+
+	return cpymo_scene_gallery_enter(engine);
+}
+
+static error_t cpymo_interpreter_execute_step_impl(
+	cpymo_interpreter *interpreter, struct cpymo_engine *engine)
 {
 	jmp_buf cont;
 
@@ -1851,42 +1893,9 @@ static error_t cpymo_interpreter_dispatch(cpymo_str command, cpymo_interpreter *
 		/* 场景鉴赏重播：演到「接下一章」就该回鉴赏，并恢复进入前的那首 BGM
 		   （原作 extra_goscene）。不开自动存档的判定在 cpymo_save.c 里。 */
 		if (engine->extra_replay) {
-			if (engine->extra_bgm) {
-				cpymo_audio_bgm_play(
-					engine, cpymo_str_pure(engine->extra_bgm), true);
-			}
-
-			char *back_script = NULL;
-			size_t back_line = 0;
-			if (engine->extra_return_script) {
-				back_script = cpymo_str_copy_malloc(
-					cpymo_str_pure(engine->extra_return_script));
-				back_line = engine->extra_return_line;
-			}
-
-			cpymo_engine_extra_replay_clear(engine);
-
-			/* 把脚本送回调用 #scenes 的下一行：退出鉴赏后照常往下走 */
-			if (back_script) {
-				bool own_script = interpreter->own_script;
-				interpreter->own_script = false;
-				cpymo_script *old_script = interpreter->script;
-				cpymo_interpreter *caller = interpreter->caller;
-				interpreter->caller = NULL;
-				cpymo_interpreter_free(interpreter);
-				err = cpymo_interpreter_init_script(
-					interpreter,
-					cpymo_str_pure(back_script),
-					&engine->assetloader,
-					caller);
-				if (own_script) cpymo_script_free(old_script);
-				free(back_script);
-				CPYMO_THROW(err);
-				err = cpymo_interpreter_goto_line(interpreter, back_line);
-				CPYMO_THROW(err);
-			}
-			/* 鉴赏页打不开（没有 scene_list 之类）就照常换脚本，别把脚本卡死 */
-			if (cpymo_scene_gallery_enter(engine) == CPYMO_ERR_SUCC)
+			/* 离开当前脚本就算演完：回鉴赏（打不开鉴赏就当非重播继续换脚本） */
+			if (cpymo_interpreter_extra_replay_end(interpreter, engine)
+				== CPYMO_ERR_SUCC)
 				return CPYMO_ERR_SUCC;
 		}
 
@@ -2648,4 +2657,20 @@ static error_t cpymo_interpreter_dispatch(cpymo_str command, cpymo_interpreter *
 
 		CONT_NEXTLINE;
 	}
+}
+
+error_t cpymo_interpreter_execute_step(
+	cpymo_interpreter *interpreter, struct cpymo_engine *engine)
+{
+	error_t err = cpymo_interpreter_execute_step_impl(interpreter, engine);
+
+	/* 场景鉴赏重播里，脚本走到末尾（没有 #change、也没 #ret 可返）同样是「演完」，
+	   按回鉴赏处理；非重播时维持原样（这个错误会让后端退出游戏）。 */
+	if (err == CPYMO_ERR_NO_MORE_CONTENT && engine->extra_replay) {
+		error_t end_err =
+			cpymo_interpreter_extra_replay_end(interpreter, engine);
+		if (end_err == CPYMO_ERR_SUCC) return CPYMO_ERR_SUCC;
+	}
+
+	return err;
 }
