@@ -169,7 +169,7 @@
 @__type_coord_mode coord_mode
 @chara_pos charaID new_x new_y coord_mode time
 
-- extern bg filename transition=BG_ALPHA time=300 x=0 y=0
+- extern bg filename transition=BG_ALPHA time=300 x=0 y=0 zoom=100
 @__type filename string
 @__type transition string
 @__type_symbol transition BG_NOFADE
@@ -423,19 +423,19 @@
 @__type file string
 @__type loop bool
 
-- extern bgm_stop
+- extern bgm_stop ms=null
 
 - extern se filename loop=false id=1
 @__type filename string
 @__type loop bool
 @__type id int
 
-- extern se_stop id=null
+- extern se_stop id=null ms=null
 
 - extern vo file
 @__type file string
 
-- extern vo_stop
+- extern vo_stop ms=null
 
 
 # V. System

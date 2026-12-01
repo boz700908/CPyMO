@@ -805,7 +805,7 @@ PyMO 游戏通常是两种形态之一：
 **有的**，足够覆盖大多 AVG 需求：
 
 * 画面：`#bg`、`#chara` 族、`#flash`、`#quake`、`#scroll`、`#chara_scale`、`#chara_scroll`、`#chara_anime`、`#filmmode`、`#avatar`
-* 声音：`#bgm` / `#bgm_stop`、`#se` / `#se_stop`（SE 有 4 路，可带通道号）、`#vo` / `#vo_stop`、`#wait_se`
+* 声音：`#bgm` / `#bgm_stop`、`#se` / `#se_stop`（SE 有 4 路，可带通道号与淡出毫秒）、`#vo` / `#vo_stop`、`#wait_se`
 * 文本：`#say`、`#text`、`#title`、`#title_dsp`、`#intro`、`#textbox`、`#text_off`
 * 流程：`#goto`、`#call`、`#ret`、`#label`、`#if`、`#if_goto`、`#rand`、`#change`、`#wait`
 * 选择：`select_text`、`select_var`、`select_img` 三个族（各有 `_do` 收尾行）

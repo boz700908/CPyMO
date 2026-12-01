@@ -177,8 +177,10 @@ a:她把[Crimson](style=color~#DC143C)色的围巾系好。
 
 ### `bg` — 加载背景
 
-- PyMO：`#bg file[,transition,time[,x,y]]`
-- ykm：`@bg "file" [transition=BG_ALPHA] [time=300] [x=0] [y=0]`
+- PyMO：`#bg file[,transition,time[,x,y[,zoom]]]`
+- ykm：`@bg "file" [transition=BG_ALPHA] [time=300] [x=0] [y=0] [zoom=100]`
+- `x`/`y`/`zoom` 都是**百分比**（`0,0` 居中；`zoom=100` 为原尺寸，`90` 缩小一成，以背景中心为锚点）。
+- 通用坑：**命令名后面必须是空格**，写成 `#bg,file` 会被整串当成命令名。
 - `transition` 取值 `BG_NOFADE`（无渐变）、`BG_ALPHA`（Alpha 淡入，默认）、`BG_FADE`（淡出成黑再淡入），
   或 `system/` 下的遮罩图片名。加载背景会清除当前立绘。
 
@@ -550,7 +552,8 @@ ykm 另有一套结构化条件（不需要标签）：
 
 ### `bgm_stop` — 停止背景音乐
 
-- PyMO：`#bgm_stop`　ykm：`@bgm_stop`
+- PyMO：`#bgm_stop [ms]`　ykm：`@bgm_stop [ms=null]`
+- 带 `ms` 是淡出（不阻塞脚本），省略为立即停。
 
 ### `se` — 播放音效
 
@@ -559,8 +562,9 @@ ykm 另有一套结构化条件（不需要标签）：
 
 ### `se_stop` — 停止音效
 
-- PyMO：`#se_stop[,id]`　ykm：`@se_stop [id=null]`
-- 带 `id` 只停那一路 SE；省略（或 `null`）停掉全部 SE。
+- PyMO：`#se_stop [id[,ms]]`　ykm：`@se_stop [id=null] [ms=null]`
+- 带 `id` 只停那一路 SE；省略（或 `null`）停掉全部 SE。带 `ms` 是淡出（不阻塞脚本）。
+- 例：`#se_stop 2`、`#se_stop 2,500`、`#se_stop ,500`（全停并淡出 0.5 秒）。
 
 ### `vo` — 播放语音
 
@@ -568,7 +572,8 @@ ykm 另有一套结构化条件（不需要标签）：
 
 ### `vo_stop` — 停止语音
 
-- PyMO：`#vo_stop`　ykm：`@vo_stop`
+- PyMO：`#vo_stop [ms]`　ykm：`@vo_stop [ms=null]`
+- 带 `ms` 淡出（不阻塞脚本），省略为立即停。
 - 立即停掉正在播的语音（不再需要播一段静音文件去顶替）。
 
 ---
