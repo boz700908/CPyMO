@@ -360,6 +360,15 @@ bool cpymo_engine_skipping(cpymo_engine *e)
 	return skipping;
 }
 
+void cpymo_engine_extra_replay_clear(cpymo_engine *engine)
+{
+	engine->extra_replay = false;
+	if (engine->extra_bgm) {
+		free(engine->extra_bgm);
+		engine->extra_bgm = NULL;
+	}
+}
+
 void cpymo_engine_request_redraw(cpymo_engine *engine)
 {
 	engine->redraw = true;

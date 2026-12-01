@@ -142,6 +142,9 @@ bool cpymo_engine_skipping(cpymo_engine *engine);
 
 void cpymo_engine_trim_memory(cpymo_engine *e);
 void cpymo_engine_request_redraw(cpymo_engine *engine);
+
+/* 退出场景鉴赏重播：清掉重播标记与记住的 BGM（存档里也就不会再带这段内容） */
+void cpymo_engine_extra_replay_clear(cpymo_engine *engine);
 void cpymo_engine_exit(cpymo_engine *e);
 
 #define CPYMO_INPUT_JUST_PRESSED(PENGINE, KEY) \

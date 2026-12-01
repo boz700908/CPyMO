@@ -1847,13 +1847,11 @@ static error_t cpymo_interpreter_dispatch(cpymo_str command, cpymo_interpreter *
 		/* 场景鉴赏重播：演到「接下一章」就该回鉴赏，并恢复进入前的那首 BGM
 		   （原作 extra_goscene）。不开自动存档的判定在 cpymo_save.c 里。 */
 		if (engine->extra_replay) {
-			engine->extra_replay = false;
 			if (engine->extra_bgm) {
 				cpymo_audio_bgm_play(
 					engine, cpymo_str_pure(engine->extra_bgm), true);
-				free(engine->extra_bgm);
-				engine->extra_bgm = NULL;
 			}
+			cpymo_engine_extra_replay_clear(engine);
 			/* 鉴赏页打不开（没有 scene_list 之类）就照常换脚本，别把脚本卡死 */
 			if (cpymo_scene_gallery_enter(engine) == CPYMO_ERR_SUCC)
 				return CPYMO_ERR_SUCC;
