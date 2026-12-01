@@ -249,8 +249,25 @@ error_t cpymo_scene_gallery_enter(cpymo_engine *e)
 		if (target.len == 0) continue;
 
 		g->target[i] = target;
-		g->unlocked[i] = unlock.len == 0
-			|| cpymo_vars_get(&e->vars, unlock) != 0;
+
+		/* 与音乐盒一致的三档语义：
+		   第 3 列省略 -> 全部解锁；写 - / played -> 进入过该脚本（看过这个场景）；
+		   其它 -> 当变量名，非 0 才解锁。 */
+		if (unlock.len == 0) {
+			g->unlocked[i] = true;
+		}
+		else if (cpymo_str_equals_str(unlock, "played")
+			|| cpymo_str_equals_str(unlock, "-")) {
+			/* 有 #标签 就按「到达过该标签」，否则按「进入过该脚本」 */
+			uint64_t h;
+			cpymo_str_hash_init(&h);
+			cpymo_str_hash_append_cstr(&h, "scene:");
+			cpymo_str_hash_append(&h, target);
+			g->unlocked[i] = cpymo_hash_flags_check(&e->flags, h);
+		}
+		else {
+			g->unlocked[i] = cpymo_vars_get(&e->vars, unlock) != 0;
+		}
 
 #ifdef ENABLE_TEXT_EXTRACT
 		g->title_text[i] = cpymo_str_copy_malloc(title);
