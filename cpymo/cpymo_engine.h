@@ -77,6 +77,10 @@ struct cpymo_engine {
 	#endif
 
 	bool skipping;
+
+	/* 已读标记 / 全局变量的落盘节流（秒） */
+	float global_save_timer;
+
 	char *title;
 
 	/* 两段式选择的条目缓存：条目以 \0 结尾，条目内字段以 \t 分隔。 */

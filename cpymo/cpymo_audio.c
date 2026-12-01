@@ -788,6 +788,15 @@ bool cpymo_audio_se_any_looping(cpymo_audio_system *s)
 
 error_t cpymo_audio_bgm_play(cpymo_engine *e, cpymo_str bgmname, bool loop)
 {
+	/* 听过就记一笔：音乐鉴赏按这个判断解锁（与相册「看过 CG 自动解锁」同构） */
+	{
+		uint64_t bgm_hash;
+		cpymo_str_hash_init(&bgm_hash);
+		cpymo_str_hash_append_cstr(&bgm_hash, "bgm:");
+		cpymo_str_hash_append(&bgm_hash, bgmname);
+		cpymo_hash_flags_add(&e->flags, bgm_hash);
+	}
+
 	if (e->audio.bgm_name) {
 		free(e->audio.bgm_name);
 		e->audio.bgm_name = NULL;

@@ -205,6 +205,7 @@ error_t cpymo_engine_init(cpymo_engine *out, const char *gamedir)
 
 	// init hash flags
 	cpymo_hash_flags_init(&out->flags);
+	out->global_save_timer = 0;
 
 	// init ui
 	out->ui = NULL;
@@ -592,6 +593,17 @@ void cpymo_a11y_speech_tick(void)
 error_t cpymo_engine_update(cpymo_engine *engine, float delta_time_sec, bool * redraw)
 {
 	error_t err = CPYMO_ERR_SUCC;
+
+	/* 已读标记与全局变量：脏了就有节流地落盘。
+	   原来只在「退出 / 存档 / 手动 save_global」时写，Android 上进程常被直接杀掉，
+	   读到一半退出就白读了（下次进来还是没读过）。30 秒一次，开销可忽略。 */
+	engine->global_save_timer += delta_time_sec;
+	if (engine->global_save_timer >= 30.0f) {
+		engine->global_save_timer = 0.0f;
+		if (engine->assetloader.gamedir &&
+			(engine->flags.dirty || engine->vars.globals_dirty))
+			cpymo_save_global_save(engine);
+	}
 	*redraw |= engine->redraw; engine->redraw = false;
 
 	engine->prev_input = engine->input;

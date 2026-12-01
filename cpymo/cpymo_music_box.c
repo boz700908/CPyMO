@@ -339,8 +339,17 @@ error_t cpymo_music_box_enter(cpymo_engine *e)
 		if (music_file.len == 0) continue;
 
 		box->music_filename[i] = music_file;
-		box->music_unlocked[i] = music_unlock.len == 0
-			|| cpymo_vars_get(&e->vars, music_unlock) != 0;
+		if (music_unlock.len > 0) {
+			box->music_unlocked[i] = cpymo_vars_get(&e->vars, music_unlock) != 0;
+		}
+		else {
+			/* 没写解锁变量：听过这首 BGM 就算解锁（原作就是这么记的） */
+			uint64_t h;
+			cpymo_str_hash_init(&h);
+			cpymo_str_hash_append_cstr(&h, "bgm:");
+			cpymo_str_hash_append(&h, music_file);
+			box->music_unlocked[i] = cpymo_hash_flags_check(&e->flags, h);
+		}
 
 #ifdef ENABLE_TEXT_EXTRACT
 		if (box->music_title_text) 
