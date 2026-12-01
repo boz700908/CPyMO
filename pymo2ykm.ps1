@@ -318,18 +318,30 @@ function Gen-Ykm($pymo) {
         }
 
         "chara_pos" {
-            $cid = $pymo.Args[0]
-            $x = $pymo.Args[1]
-            $y = $pymo.Args[2]
+            $cid = $pymo.Args[0].Trim()
+            $x = $pymo.Args[1].Trim()
+            $y = $pymo.Args[2].Trim()
 
-            if ($pymo.Args.Length -ge 4) {
-                $cm = "$($pymo.Args[3])"
+            $call = "@chara_pos $cid $x $y"
+
+            # 第 4 个参数：坐标模式（可省略）
+            if ($pymo.Args.Length -ge 4 -and $pymo.Args[3].Trim() -ne "") {
+                $cm = "$($pymo.Args[3].Trim())"
                 if (!$cm.StartsWith("cm")) { $cm = "cm$cm" }
-                $ret += "@chara_pos $cid $x $y $cm"
-            } else {
-                $ret += "@chara_pos $cid $x $y"
+                $call += " $cm"
             }
 
+            # 第 5 个参数：补间毫秒（0 = 瞬时吸附）
+            if ($pymo.Args.Length -ge 5 -and $pymo.Args[4].Trim() -ne "") {
+                $call += " $($pymo.Args[4].Trim())"
+            }
+
+            # 第 6 个参数：缓动 0 线性 / 1 缓入 / 2 缓出 / 3 缓入缓出
+            if ($pymo.Args.Length -ge 6 -and $pymo.Args[5].Trim() -ne "") {
+                $call += " $($pymo.Args[5].Trim())"
+            }
+
+            $ret += $call
             break
         }
 
@@ -699,20 +711,75 @@ function Gen-Ykm($pymo) {
             break
         }
 
-        "bgm_stop" { $ret += "@bgm_stop"; break }
-
-        "se" {
-            if ($pymo.Args.Length -eq 1) {
-                $ret += "@se $(Str($pymo.Args[0]))"
+        "bgm_stop" {
+            if ($pymo.Args.Length -ge 1 -and $pymo.Args[0].Trim() -ne "") {
+                $ret += "@bgm_stop $($pymo.Args[0].Trim())"
             } else {
-                $ret += "@se $(Str($pymo.Args[0])) --loop $(Bool($pymo.Args[1]))"
+                $ret += "@bgm_stop"
             }
-
             break
         }
 
-        "se_stop" { $ret += "@se_stop"; break }
-        "vo" { $ret += "@vo $(Str($pymo.Args[0]))"; break }
+        "se" {
+            $call = "@se $(Str($pymo.Args[0]))"
+
+            if ($pymo.Args.Length -ge 2 -and $pymo.Args[1].Trim() -ne "") {
+                $call += " --loop $(Bool($pymo.Args[1]))"
+            }
+
+            # 第 3 个参数：SE 通道号 1-4（同一路再播只顶掉自己）
+            if ($pymo.Args.Length -ge 3 -and $pymo.Args[2].Trim() -ne "") {
+                $call += " --id $($pymo.Args[2].Trim())"
+            }
+
+            $ret += $call
+            break
+        }
+
+        "se_stop" {
+            $call = "@se_stop"
+
+            # 第 1 个参数：只停这一路 SE（省略=全停）
+            if ($pymo.Args.Length -ge 1 -and $pymo.Args[0].Trim() -ne "") {
+                $call += " --id $($pymo.Args[0].Trim())"
+            }
+
+            # 第 2 个参数：淡出毫秒
+            if ($pymo.Args.Length -ge 2 -and $pymo.Args[1].Trim() -ne "") {
+                $call += " --ms $($pymo.Args[1].Trim())"
+            }
+
+            $ret += $call
+            break
+        }
+        "vo" {
+            $call = "@vo $(Str($pymo.Args[0]))"
+
+            # 第 2 个参数：声相百分比 -100..100（省略=居中）
+            if ($pymo.Args.Length -ge 2 -and $pymo.Args[1].Trim() -ne "") {
+                $call += " --pan $($pymo.Args[1].Trim())"
+            }
+
+            $ret += $call
+            break
+        }
+
+        "vo_stop" {
+            if ($pymo.Args.Length -ge 1 -and $pymo.Args[0].Trim() -ne "") {
+                $ret += "@vo_stop $($pymo.Args[0].Trim())"
+            } else {
+                $ret += "@vo_stop"
+            }
+            break
+        }
+
+        "msgoff" { $ret += "@msgoff"; break }
+        "msgon" { $ret += "@msgon"; break }
+
+        "volume" {
+            $ret += "@volume $(Str($pymo.Args[0].Trim())) $($pymo.Args[1].Trim())"
+            break
+        }
 
         # 5. 系统
 
@@ -737,6 +804,9 @@ function Gen-Ykm($pymo) {
         }
 
         "music" { $ret += "@music"; break }
+        "scenes" { $ret += "@scenes"; break }
+        "save" { $ret += "@save"; break }
+        "backlog" { $ret += "@backlog"; break }
 
         "date" {
             $date_bg = $(Str($pymo.Args[0]))
