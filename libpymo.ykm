@@ -432,10 +432,18 @@
 
 - extern se_stop id=null ms=null
 
-- extern vo file
+- extern vo file pan=null
 @__type file string
 
 - extern vo_stop ms=null
+
+- extern volume ch value
+@__type ch string
+@__type value number
+
+- extern save
+
+- extern backlog
 
 - extern msgoff
 
