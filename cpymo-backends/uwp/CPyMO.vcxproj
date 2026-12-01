@@ -285,6 +285,7 @@
     <ClCompile Include="..\..\cpymo\cpymo_movie.c" />
     <ClCompile Include="..\..\cpymo\cpymo_msgbox_ui.c" />
     <ClCompile Include="..\..\cpymo\cpymo_music_box.c" />
+    <ClCompile Include="..\..\cpymo\cpymo_scene_gallery.c" />
     <ClCompile Include="..\..\cpymo\cpymo_package.c" />
     <ClCompile Include="..\..\cpymo\cpymo_parser.c" />
     <ClCompile Include="..\..\cpymo\cpymo_rmenu.c" />
@@ -352,6 +353,7 @@
     <ClInclude Include="..\..\cpymo\cpymo_movie.h" />
     <ClInclude Include="..\..\cpymo\cpymo_msgbox_ui.h" />
     <ClInclude Include="..\..\cpymo\cpymo_music_box.h" />
+    <ClInclude Include="..\..\cpymo\cpymo_scene_gallery.h" />
     <ClInclude Include="..\..\cpymo\cpymo_package.h" />
     <ClInclude Include="..\..\cpymo\cpymo_parser.h" />
     <ClInclude Include="..\..\cpymo\cpymo_prelude.h" />

@@ -113,6 +113,9 @@
     <ClCompile Include="..\..\cpymo\cpymo_music_box.c">
       <Filter>cpymo</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\cpymo\cpymo_scene_gallery.c">
+      <Filter>cpymo</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\cpymo\cpymo_package.c">
       <Filter>cpymo</Filter>
     </ClCompile>
@@ -272,6 +275,9 @@
       <Filter>cpymo</Filter>
     </ClInclude>
     <ClInclude Include="..\..\cpymo\cpymo_music_box.h">
+      <Filter>cpymo</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\cpymo\cpymo_scene_gallery.h">
       <Filter>cpymo</Filter>
     </ClInclude>
     <ClInclude Include="..\..\cpymo\cpymo_package.h">

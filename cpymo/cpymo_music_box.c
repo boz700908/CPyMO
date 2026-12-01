@@ -311,8 +311,10 @@ error_t cpymo_music_box_enter(cpymo_engine *e)
 	const cpymo_gameconfig *c = &e->gameconfig;
 	box->font_size = c->fontsize / 240.0f * c->imagesize_h * 0.8f;
 
+	/* 各后端都会写 *out_width，不能传 NULL */
+	float locked_w = 0;
 	err = cpymo_backend_text_create(
-		&box->locked_text, NULL, cpymo_str_pure("？？？"), box->font_size);
+		&box->locked_text, &locked_w, cpymo_str_pure("？？？"), box->font_size);
 	if (err != CPYMO_ERR_SUCC) box->locked_text = NULL;
 
 #ifdef ENABLE_TEXT_EXTRACT

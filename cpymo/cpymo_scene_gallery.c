@@ -218,8 +218,9 @@ error_t cpymo_scene_gallery_enter(cpymo_engine *e)
 	const cpymo_gameconfig *c = &e->gameconfig;
 	g->font_size = c->fontsize / 240.0f * c->imagesize_h * 0.8f;
 
+	float locked_w = 0;
 	err = cpymo_backend_text_create(
-		&g->locked_text, NULL, cpymo_str_pure("？？？"), g->font_size);
+		&g->locked_text, &locked_w, cpymo_str_pure("？？？"), g->font_size);
 	if (err != CPYMO_ERR_SUCC) {
 		g->locked_text = NULL;
 		free(g->list);
