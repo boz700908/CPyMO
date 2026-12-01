@@ -623,14 +623,37 @@ jobs:
         # 改用 MSYS2 自带的 make；MINGW32 环境的 gcc 仍在 PATH 里，产物同样是 32 位 exe。
         install: mingw-w64-i686-toolchain make unzip
 
+    # libsdl.org 偶发超时（曾整条流水线红）。把两个开发包缓存起来，
+    # 命中就不下载；未命中时下面的 fetch 会 wget / curl 交替重试。
+    - name: Cache SDL 1.2 dev packages
+      uses: actions/cache@v5.1.0
+      with:
+        path: |
+          SDL-devel-1.2.15-mingw32.tar.gz
+          SDL_mixer-devel-1.2.12-VC.zip
+        key: sdl12-mingw32-${{ runner.os }}-v1
+
     - name: 'Build'
       run: |
         # MSYS2 弃用的是 MINGW32 这个「环境」，32 位工具链包本身还在仓库里。
         # 所以环境用未弃用的 UCRT64，再把 /mingw32/bin 前置到 PATH，
         # 效果等同于原来的 MINGW32 环境，产物仍是 32 位 exe。
         export PATH="/mingw32/bin:$PATH"
-        wget https://www.libsdl.org/release/SDL-devel-1.2.15-mingw32.tar.gz
-        wget https://www.libsdl.org/projects/SDL_mixer/release/SDL_mixer-devel-1.2.12-VC.zip
+
+        # 缓存命中就直接跳过下载；否则 wget 与 curl 交替重试 3 轮（两者 TLS 栈不同，
+        # 一路被墙另一路常常能过）。
+        fetch() {
+          url="$1"; out="$2"
+          [ -s "$out" ] && { echo "已缓存 $out"; return 0; }
+          for i in 1 2 3; do
+            wget -q --timeout=60 --tries=2 -O "$out" "$url" && return 0
+            curl -fsSL --retry 3 --retry-delay 5 --connect-timeout 30 -o "$out" "$url" && return 0
+            echo "下载失败（第 $i 轮）：$url"; sleep 10
+          done
+          return 1
+        }
+        fetch https://www.libsdl.org/release/SDL-devel-1.2.15-mingw32.tar.gz SDL-devel-1.2.15-mingw32.tar.gz
+        fetch https://www.libsdl.org/projects/SDL_mixer/release/SDL_mixer-devel-1.2.12-VC.zip SDL_mixer-devel-1.2.12-VC.zip
         tar -xf SDL-devel-1.2.15-mingw32.tar.gz
         unzip SDL_mixer-devel-1.2.12-VC.zip
         cp SDL_mixer-1.2.12/include/SDL_mixer.h SDL-1.2.15/include/SDL/SDL_mixer.h
@@ -800,14 +823,35 @@ jobs:
       run: |
         mkdir -p ~/.vcpkg
         touch ~/.vcpkg/vcpkg.path.txt
-        ./vcpkg/bootstrap-vcpkg.sh
+        # GitHub release 资产偶发下载失败（曾见 HTTP 618）；重试 3 轮再判失败
+        for i in 1 2 3; do
+          ./vcpkg/bootstrap-vcpkg.sh && [ -x ./vcpkg/vcpkg ] && break
+          echo "vcpkg bootstrap 失败（第 $i 轮），10 秒后重试"
+          sleep 10
+        done
+        test -x ./vcpkg/vcpkg || { echo 'vcpkg bootstrap 失败'; exit 1; }
         ./vcpkg/vcpkg integrate install
       if: ${{ runner.os != 'Windows' }}
 
     - name: Bootstrap vcpkg (Windows)
+      shell: pwsh
       run: |
-        ./vcpkg/bootstrap-vcpkg.bat
-        ./vcpkg/vcpkg integrate install
+        # 自举要从 GitHub release 下 vcpkg.exe，实测会偶发 HTTP 618。
+        # 先重试 3 轮；仍失败就退回 runner 镜像自带的 C:\vcpkg\vcpkg.exe。
+        $ok = $false
+        for ($i = 1; $i -le 3; $i++) {
+          & ./vcpkg/bootstrap-vcpkg.bat
+          if (Test-Path ./vcpkg/vcpkg.exe) { $ok = $true; break }
+          Write-Host "vcpkg bootstrap 失败（第 $i 轮），10 秒后重试"
+          Start-Sleep -Seconds 10
+        }
+        if (-not $ok -and (Test-Path 'C:\vcpkg\vcpkg.exe')) {
+          Write-Host "改用 runner 自带的 C:\vcpkg\vcpkg.exe"
+          Copy-Item 'C:\vcpkg\vcpkg.exe' './vcpkg/vcpkg.exe' -Force
+          $ok = $true
+        }
+        if (-not $ok) { throw 'vcpkg bootstrap 失败' }
+        & ./vcpkg/vcpkg.exe integrate install
       if: ${{ runner.os == 'Windows' }}
 
     - name: Install SDL2
