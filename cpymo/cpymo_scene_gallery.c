@@ -361,10 +361,20 @@ error_t cpymo_scene_gallery_enter(cpymo_engine *e)
 
 		g->target[i] = target;
 
-		/* 场景鉴赏自己不往存档里写任何东西：解锁只看脚本里写的变量
-		   （为空＝始终可见）；看过与否由剧本自己在 scene 命令处记变量。 */
-		g->unlocked[i] = unlock.len == 0
-			|| cpymo_vars_get(&e->vars, unlock) != 0;
+		if (unlock.len == 0) {
+			g->unlocked[i] = true;
+		}
+		else if (cpymo_str_equals_str(unlock, "played")
+			|| cpymo_str_equals_str(unlock, "-")) {
+			uint64_t h;
+			cpymo_str_hash_init(&h);
+			cpymo_str_hash_append_cstr(&h, "scene:");
+			cpymo_str_hash_append(&h, target);
+			g->unlocked[i] = cpymo_hash_flags_check(&e->flags, h);
+		}
+		else {
+			g->unlocked[i] = cpymo_vars_get(&e->vars, unlock) != 0;
+		}
 
 #ifdef ENABLE_TEXT_EXTRACT
 		g->title_text[i] = cpymo_str_copy_malloc(title);
