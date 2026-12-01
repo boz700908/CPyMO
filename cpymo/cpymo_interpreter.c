@@ -170,10 +170,19 @@ error_t cpymo_interpreter_execute_step(cpymo_interpreter * interpreter, cpymo_en
 		cpymo_interpreter *caller = interpreter->caller;
 		interpreter->caller = NULL;
 
+		/* 支持 "脚本#标签"：换脚本后跳标签（场景鉴赏用，对齐原作的 file+label） */
+		char *target_label = strchr(target, '#');
+		if (target_label) { *target_label = '\0'; target_label++; }
+
 		cpymo_interpreter_free(interpreter);
 		error_t change_err = cpymo_interpreter_init_script(
 			interpreter, cpymo_str_pure(target), &engine->assetloader, caller);
 		if (own_script) cpymo_script_free(old_script);
+
+		if (change_err == CPYMO_ERR_SUCC && target_label && *target_label)
+			change_err = cpymo_interpreter_goto_label(
+				interpreter, cpymo_str_pure(target_label));
+
 		free(target);
 
 		return change_err;
