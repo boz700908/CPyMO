@@ -29,6 +29,26 @@ CPyMO is a C-language reimplementation of the PyMO visual novel game engine, des
 - `ascii-art/` - ASCII art renderer (console)
 - `text/` - Text-only version (console)
 
+### Engine Conventions & Gotchas
+- **Script command syntax**: the command name must be followed by a **space**, then arguments —
+  `#se_stop 1`, `#vo_stop 500`, `#bg file,BG_FADE,300`. Writing `#se_stop,1` makes the whole
+  `se_stop,1` the command name and you get `[Warning] Unknown command`. Smoke tests must grep
+  **both** `[Error]` and `[Warning]`, otherwise this silently passes.
+- **Audio channels** (`cpymo/cpymo_audio.h`): `BGM=0`, `SE=1..CPYMO_AUDIO_SE_CHANNELS(4)`,
+  `VO=CPYMO_AUDIO_CHANNEL_SE + CPYMO_AUDIO_SE_CHANNELS`, `MAX = VO + 1`. Per-channel `volume`,
+  `pan` and `fade_*` live in `cpymo_audio_channel`; panning and fading are applied **inside the
+  mixer** (`cpymo_audio_mix_samples` / `cpymo_audio_channel_mix_samples`), so they never register
+  a wait and never block the script.
+- **Adding an audio API function** means three places: the ffmpeg implementation in
+  `cpymo/cpymo_audio.c`, the `DISABLE_AUDIO` stubs at its bottom, and the two SDL_mixer
+  implementations that replace the whole audio API
+  (`cpymo-backends/sdl{1,2}/cpymo_backend_audio_*_mixer.c`). Miss one and those targets fail to link.
+- **Tweens** are in `cpymo_tween.h` (`cpymo_tween_value_eased` + `cpymo_tween_ease`);
+  `#chara_pos` stores its curve in `cpymo_chara.pos_ease`.
+- **After editing any header/struct**: run `make clean` before rebuilding. The Makefiles do not
+  track header dependencies, and stale objects with the old struct layout crash at startup
+  (SIGSEGV inside the interpreter).
+
 ### Development Tools (`cpymo-tool/`)
 - Package creation/extraction
 - Platform conversion utilities
