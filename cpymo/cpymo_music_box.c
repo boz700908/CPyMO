@@ -220,6 +220,12 @@ static error_t cpymo_musicbox_visual_help_selection_change(cpymo_engine *e, void
 		patch, CPYMO_UI_PATCH_PAGE_MUSIC, (int)node_index))
 		return CPYMO_ERR_SUCC;
 
+	/* 未解锁的曲子只念「？？？」，别把真名念出来 */
+	if (box->music_unlocked && !box->music_unlocked[node_index]) {
+		cpymo_a11y_speak("？？？");
+		return CPYMO_ERR_SUCC;
+	}
+
 	const char *patched = cpymo_ui_patch_text(
 		patch, CPYMO_UI_PATCH_PAGE_MUSIC, (int)node_index, NULL);
 	if (patched && *patched) cpymo_a11y_speak(patched);

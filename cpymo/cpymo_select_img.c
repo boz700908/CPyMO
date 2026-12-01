@@ -489,12 +489,14 @@ error_t cpymo_select_img_update(cpymo_engine *e, cpymo_select_img *o, float dt)
 		}
 
 		if (CPYMO_INPUT_JUST_RELEASED(e, cancel) && !o->save_enabled) {
-			o->current_selection = (int)o->all_selections - 1;
-			while (o->selections[o->current_selection].enabled == false 
-					|| (o->selections[o->current_selection].image == NULL
-						&& o->selections[o->current_selection].or_text == NULL))
-				o->current_selection--;
-			return cpymo_select_img_ok(e, o->current_selection, o->selections[o->current_selection].hash, o);
+			/* 取消 = 不选：把 FSEL 写成 -1 再退出。脚本里的 #if FSEL=0..N-1
+			   全部不成立，于是能顺着脚本往下走去「返回」上一级。
+			   原来是强行选中最后一项——菜单按返回会跳进别的条目。 */
+			cpymo_select_img_reset(o);
+			error_t err = cpymo_vars_set(
+				&e->vars, cpymo_str_pure("FSEL"), -1);
+			cpymo_engine_request_redraw(e);
+			return err;
 		}
 
 		if (CPYMO_INPUT_JUST_RELEASED(e, mouse_button)) {
