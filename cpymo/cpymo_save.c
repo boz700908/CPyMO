@@ -269,6 +269,10 @@ error_t cpymo_save_write(cpymo_engine * e, unsigned short save_id)
 	}
 	#endif
 
+	// EXTRA REPLAY（场景鉴赏重播状态随存档走：退出游戏再读档也要能回鉴赏）
+	WRITE_STR(e->extra_replay ? "1" : "0");
+	WRITE_STR(e->extra_bgm ? e->extra_bgm : "");
+
 	#undef PACK32
 	#undef WRITE_STR
 
@@ -635,6 +639,24 @@ error_t cpymo_save_load_savedata(cpymo_engine *e, FILE *save)
 		}
 	}
 	#endif
+
+	// EXTRA REPLAY（老存档没有这一段：读不到就按非重播处理）
+	e->extra_replay = false;
+	if (e->extra_bgm) { free(e->extra_bgm); e->extra_bgm = NULL; }
+	{
+		char *replay_flag = NULL;
+		if (cpymo_save_read_string(&replay_flag, save) == CPYMO_ERR_SUCC) {
+			if (replay_flag && replay_flag[0] == '1') {
+				char *replay_bgm = NULL;
+				e->extra_replay = true;
+				if (cpymo_save_read_string(&replay_bgm, save) == CPYMO_ERR_SUCC
+					&& replay_bgm && *replay_bgm)
+					e->extra_bgm = replay_bgm;
+				else free(replay_bgm);
+			}
+			free(replay_flag);
+		}
+	}
 
 	if (e->interpreter == NULL) return CPYMO_ERR_BAD_FILE_FORMAT;
 
