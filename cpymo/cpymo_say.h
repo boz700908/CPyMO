@@ -36,6 +36,7 @@ typedef struct {
 	/* 对话框附加层（电影画幅、小头像、无框引言）：默认全关，
 	 * 只有脚本显式下命令才启用，旧脚本的表现不受任何影响。 */
 	bool no_box;
+	bool box_hidden;   /* #msgoff：只藏框，文字照常显示 */
 	bool film_mode;
 	cpymo_backend_image avatar;
 	int avatar_w, avatar_h;

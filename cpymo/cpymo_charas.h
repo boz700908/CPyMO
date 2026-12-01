@@ -13,6 +13,7 @@ struct cpymo_chara {
 	cpymo_backend_image img;
 	bool alive;
 	cpymo_tween pos_x, pos_y, alpha;
+	cpymo_tween_ease pos_ease;
 	cpymo_tween scale;
 	int img_w, img_h;
 
@@ -90,7 +91,7 @@ error_t cpymo_charas_pos(
 /* 与 cpymo_charas_pos 相同，但用 time 秒做补间（0 等价于直接吸附）。 */
 error_t cpymo_charas_tween_pos(
 	struct cpymo_engine *,
-	int chara_id, int coord_mode, float x, float y, float time);
+	int chara_id, int coord_mode, float x, float y, float time, int ease);
 
 void cpymo_charas_update(struct cpymo_engine *e, float delta_time);
 void cpymo_charas_stop_anime(struct cpymo_engine *e);

@@ -93,8 +93,8 @@ void cpymo_charas_draw(const cpymo_engine *e)
 			anime_offset_y = c->anime_pos[c->anime_pos_current * 2 + 1] * (float)e->gameconfig.imagesize_h / 360.0f;
 		}
 
-		float draw_x = cpymo_tween_value(&pcur->pos_x) + anime_offset_x;
-		float draw_y = cpymo_tween_value(&pcur->pos_y) + anime_offset_y;
+		float draw_x = cpymo_tween_value_eased(&pcur->pos_x, pcur->pos_ease) + anime_offset_x;
+		float draw_y = cpymo_tween_value_eased(&pcur->pos_y, pcur->pos_ease) + anime_offset_y;
 		float draw_w = (float)pcur->img_w;
 		float draw_h = (float)pcur->img_h;
 
@@ -217,6 +217,7 @@ error_t cpymo_charas_new_chara(
 	ch->next = NULL;
 	cpymo_tween_assign(&ch->pos_x, x);
 	cpymo_tween_assign(&ch->pos_y, y);
+	ch->pos_ease = cpymo_tween_ease_linear;
 	cpymo_tween_assign(&ch->alpha, begin_alpha);
 	cpymo_tween_assign(&ch->scale, 1.0f);
 #ifdef LOW_FRAME_RATE
@@ -345,6 +346,7 @@ error_t cpymo_charas_pos(cpymo_engine *e, int chara_id, int coord_mode, float x,
 
 	cpymo_tween_assign(&c->pos_x, x);
 	cpymo_tween_assign(&c->pos_y, y);
+	c->pos_ease = cpymo_tween_ease_linear;
 
 	cpymo_engine_request_redraw(e);
 
@@ -352,7 +354,8 @@ error_t cpymo_charas_pos(cpymo_engine *e, int chara_id, int coord_mode, float x,
 }
 
 error_t cpymo_charas_tween_pos(
-	cpymo_engine *e, int chara_id, int coord_mode, float x, float y, float time)
+	cpymo_engine *e, int chara_id, int coord_mode, float x, float y, float time,
+	int ease)
 {
 	struct cpymo_chara *c = NULL;
 	error_t err = cpymo_charas_find(&e->charas, &c, chara_id);
@@ -361,6 +364,7 @@ error_t cpymo_charas_tween_pos(
 	err = cpymo_chara_convert_to_mode0_pos(e, c, coord_mode, &x, &y);
 	CPYMO_THROW(err);
 
+	c->pos_ease = (cpymo_tween_ease)ease;
 	cpymo_tween_to(&c->pos_x, x, time);
 	cpymo_tween_to(&c->pos_y, y, time);
 

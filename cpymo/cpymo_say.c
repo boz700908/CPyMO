@@ -63,6 +63,7 @@ void cpymo_say_init(cpymo_say *out)
 	out->auto_mode_timer = -1;
 
 	out->no_box = false;
+	out->box_hidden = false;
 	out->film_mode = false;
 	out->avatar = NULL;
 	out->avatar_w = out->avatar_h = 0;
@@ -106,7 +107,7 @@ void cpymo_say_draw(const struct cpymo_engine *e)
 
 		const cpymo_color gray = { 127, 127, 127 };
 
-		if (!e->say.no_box) {
+		if (!e->say.no_box && !e->say.box_hidden) {
 			if (e->say.msgbox) {
 	#ifdef DISABLE_IMAGE_SCALING
 				const float screen_w = e->gameconfig.imagesize_w;

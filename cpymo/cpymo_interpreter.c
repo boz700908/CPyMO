@@ -1219,12 +1219,17 @@ static error_t cpymo_interpreter_dispatch(cpymo_str command, cpymo_interpreter *
 		POS(x, y, x_str, y_str);
 
 		POP_ARG(time_str);
+		POP_ARG(ease_str);
 
 		int coord_mode = IS_EMPTY(coord_mode_str) ? 5 : cpymo_str_atoi(coord_mode_str);
 		float time = IS_EMPTY(time_str) ? 0.0f : (float)cpymo_str_atoi(time_str) / 1000.0f;
 
 		if (time > 0.0f) {
-			err = cpymo_charas_tween_pos(engine, id, coord_mode, x, y, time);
+			/* 第 6 个参数是缓动：0 线性 / 1 缓入 / 2 缓出 / 3 缓入缓出 */
+			int ease = IS_EMPTY(ease_str) ? 0 : cpymo_str_atoi(ease_str);
+			if (ease < 0 || ease > 3) ease = 0;
+
+			err = cpymo_charas_tween_pos(engine, id, coord_mode, x, y, time, ease);
 			CPYMO_THROW(err);
 			cpymo_charas_wait(engine);
 		}
@@ -1346,6 +1351,18 @@ static error_t cpymo_interpreter_dispatch(cpymo_str command, cpymo_interpreter *
 			&engine->say, msg, name, &engine->assetloader);
 		CPYMO_THROW(err);
 
+		CONT_NEXTLINE;
+	}
+
+	D("msgoff") {
+		engine->say.box_hidden = true;
+		cpymo_engine_request_redraw(engine);
+		CONT_NEXTLINE;
+	}
+
+	D("msgon") {
+		engine->say.box_hidden = false;
+		cpymo_engine_request_redraw(engine);
 		CONT_NEXTLINE;
 	}
 
