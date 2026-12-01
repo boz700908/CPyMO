@@ -208,6 +208,8 @@ error_t cpymo_engine_init(cpymo_engine *out, const char *gamedir)
 	out->global_save_timer = 0;
 	out->extra_replay = false;
 	out->extra_bgm = NULL;
+	out->extra_return_script = NULL;
+	out->extra_return_line = 0;
 
 	// init ui
 	out->ui = NULL;
@@ -307,6 +309,11 @@ void cpymo_engine_free(cpymo_engine *engine)
 		engine->extra_bgm = NULL;
 	}
 
+	if (engine->extra_return_script) {
+		free(engine->extra_return_script);
+		engine->extra_return_script = NULL;
+	}
+
 	if (engine->assetloader.gamedir) {
 		error_t err = cpymo_save_global_save(engine);
 		if (err != CPYMO_ERR_SUCC)
@@ -367,6 +374,12 @@ void cpymo_engine_extra_replay_clear(cpymo_engine *engine)
 		free(engine->extra_bgm);
 		engine->extra_bgm = NULL;
 	}
+
+	if (engine->extra_return_script) {
+		free(engine->extra_return_script);
+		engine->extra_return_script = NULL;
+	}
+	engine->extra_return_line = 0;
 }
 
 void cpymo_engine_request_redraw(cpymo_engine *engine)

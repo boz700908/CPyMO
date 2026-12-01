@@ -82,6 +82,10 @@ struct cpymo_engine {
 	bool extra_replay;
 	char *extra_bgm;
 
+	/* 重播结束后要回到的位置：调用 #scenes 的那个脚本与其下一行 */
+	char *extra_return_script;
+	size_t extra_return_line;
+
 	/* 已读标记 / 全局变量的落盘节流（秒） */
 	float global_save_timer;
 

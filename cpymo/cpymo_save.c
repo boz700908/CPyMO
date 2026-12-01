@@ -272,6 +272,14 @@ error_t cpymo_save_write(cpymo_engine * e, unsigned short save_id)
 	// EXTRA REPLAY（场景鉴赏重播状态随存档走：退出游戏再读档也要能回鉴赏）
 	WRITE_STR(e->extra_replay ? "1" : "0");
 	WRITE_STR((e->extra_replay && e->extra_bgm) ? e->extra_bgm : "");
+	WRITE_STR((e->extra_replay && e->extra_return_script)
+		? e->extra_return_script : "");
+	{
+		char replay_line[24];
+		snprintf(replay_line, sizeof(replay_line), "%llu",
+			e->extra_replay ? (unsigned long long)e->extra_return_line : 0ULL);
+		WRITE_STR(replay_line);
+	}
 
 	#undef PACK32
 	#undef WRITE_STR
@@ -652,6 +660,17 @@ error_t cpymo_save_load_savedata(cpymo_engine *e, FILE *save)
 					&& replay_bgm && *replay_bgm)
 					e->extra_bgm = replay_bgm;
 				else free(replay_bgm);
+
+				char *back_script = NULL, *back_line = NULL;
+				if (cpymo_save_read_string(&back_script, save) == CPYMO_ERR_SUCC
+					&& back_script && *back_script)
+					e->extra_return_script = back_script;
+				else free(back_script);
+
+				if (cpymo_save_read_string(&back_line, save) == CPYMO_ERR_SUCC
+					&& back_line)
+					e->extra_return_line = (size_t)strtoull(back_line, NULL, 10);
+				free(back_line);
 			}
 			free(replay_flag);
 		}
