@@ -523,6 +523,30 @@ static error_t cpymo_album_load_page(cpymo_engine *e, cpymo_album *a)
 
 	} while (cpymo_parser_next_line(&album_list));
 
+	/* 与音乐盒 / 场景鉴赏一致：未解锁的 CG 既不显示也不朗读真标题，
+	   统一成「？？？」（原来封面只盖住缩略图，标题文字和朗读都会泄露真名）。 */
+	for (size_t i = 0; i < a->cg_count; ++i) {
+		if (a->cg_infos[i].preview_unlocked) continue;
+
+		if (a->cg_infos[i].title) {
+			cpymo_backend_text_free(a->cg_infos[i].title);
+			a->cg_infos[i].title = NULL;
+		}
+
+		error_t title_err = cpymo_backend_text_create(
+			&a->cg_infos[i].title,
+			&a->cg_infos[i].title_width,
+			cpymo_str_pure("？？？"),
+			cpymo_gameconfig_font_size(&e->gameconfig));
+		if (title_err != CPYMO_ERR_SUCC)
+			a->cg_infos[i].title = NULL;
+
+#ifdef ENABLE_TEXT_EXTRACT
+		if (a->cg_infos[i].title_text) free(a->cg_infos[i].title_text);
+		a->cg_infos[i].title_text = cpymo_str_copy_malloc(cpymo_str_pure("？？？"));
+#endif
+	}
+
 	assert(a->cg_count <= ALBUM_MAX_CGS_SINGLE_PAGE);
 
 	cpymo_str span;
