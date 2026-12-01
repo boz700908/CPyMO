@@ -63,6 +63,9 @@ typedef struct {
 
 	int stream_id;
 
+	/* 声相：-1 全左 … 0 中 … 1 全右（只在双声道输出上生效） */
+	float pan;
+
 	/* 淡出：按混合走的样本时长推进，不阻塞脚本 */
 	float fade_left, fade_total, fade_from;
 } cpymo_audio_channel;
@@ -98,6 +101,9 @@ void cpymo_audio_set_channel_volume(size_t cid, cpymo_audio_system *s, float vol
 
 /* SE 音量是「一路设置、所有 SE 路生效」的；读取取第一路。 */
 void cpymo_audio_set_se_volume(cpymo_audio_system *s, float vol);
+
+void cpymo_audio_set_channel_pan(size_t cid, cpymo_audio_system *s, float pan);
+float cpymo_audio_get_channel_pan(size_t cid, const cpymo_audio_system *s);
 float cpymo_audio_get_se_volume(const cpymo_audio_system *s);
 
 bool cpymo_audio_channel_is_playing(size_t cid, cpymo_audio_system *s);

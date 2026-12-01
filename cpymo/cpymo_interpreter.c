@@ -2352,6 +2352,13 @@ static error_t cpymo_interpreter_dispatch(cpymo_str command, cpymo_interpreter *
 
 	D("vo") {
 		POP_ARG(filename); ENSURE(filename);
+		POP_ARG(pan_str);
+
+		/* 第 2 个参数：声相百分比（-100 全左 … 0 中 … 100 全右）；省略即居中 */
+		float pan = IS_EMPTY(pan_str) ? 0.0f
+			: cpymo_utils_clampf(cpymo_str_atof(pan_str) / 100.0f, -1.0f, 1.0f);
+		cpymo_audio_set_channel_pan(
+			CPYMO_AUDIO_CHANNEL_VO, &engine->audio, pan);
 
 		if (!cpymo_engine_skipping(engine)) {
 			float vol = cpymo_audio_get_channel_volume(
@@ -2382,6 +2389,30 @@ static error_t cpymo_interpreter_dispatch(cpymo_str command, cpymo_interpreter *
 	}
 
 	/*** V. System ***/
+	D("volume") {
+		POP_ARG(ch_str); ENSURE(ch_str);
+		POP_ARG(val_str); ENSURE(val_str);
+
+		float v = cpymo_utils_clampf(cpymo_str_atof(val_str) / 100.0f, 0.0f, 1.0f);
+
+		if (cpymo_str_equals_str(ch_str, "bgm"))
+			cpymo_audio_set_channel_volume(CPYMO_AUDIO_CHANNEL_BGM, &engine->audio, v);
+		else if (cpymo_str_equals_str(ch_str, "se"))
+			cpymo_audio_set_se_volume(&engine->audio, v);
+		else if (cpymo_str_equals_str(ch_str, "vo"))
+			cpymo_audio_set_channel_volume(CPYMO_AUDIO_CHANNEL_VO, &engine->audio, v);
+
+		CONT_NEXTLINE;
+	}
+
+	D("save") {
+		return cpymo_save_ui_enter(engine, false);
+	}
+
+	D("backlog") {
+		return cpymo_backlog_ui_enter(engine);
+	}
+
 	D("load") {
 		POP_ARG(save_id_x);
 

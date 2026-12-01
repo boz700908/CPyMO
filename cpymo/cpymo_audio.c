@@ -222,8 +222,15 @@ static void cpymo_audio_mix_samples(
 	const void *src_,
 	size_t len, 
 	cpymo_backend_audio_format fmt,
-	float volume)
+	float volume,
+	float pan,
+	size_t channels)
 {
+	/* 声相：只衰减反方向那一声道，中间不加增益（pan=0 时与原来完全一致） */
+	float gain_l = pan <= 0.0f ? 1.0f : 1.0f - pan;
+	float gain_r = pan >= 0.0f ? 1.0f : 1.0f + pan;
+	bool apply_pan = (channels == 2 && pan != 0.0f);
+
 
 #define MIX_SIGNED(TYPE, TYPE_MAX_VAL) { \
 	TYPE *dst = (TYPE *)dst_; \
@@ -234,6 +241,7 @@ static void cpymo_audio_mix_samples(
 		double src_sample = (float)src[i] / (float)TYPE_MAX_VAL; \
 		double dst_sample = (float)dst[i] / (float)TYPE_MAX_VAL; \
 		src_sample *= volume * 1.0f; \
+		if (apply_pan) src_sample *= ((i % 2 == 0) ? gain_l : gain_r); \
 		dst_sample += src_sample; \
 		\
 		if (dst_sample > 1) dst_sample = 1; \
@@ -288,7 +296,8 @@ static void cpymo_audio_channel_mix_samples(uint8_t *dst, size_t len, cpymo_audi
 			size_t write_size = src_size;
 			if (write_size > len) write_size = len;
 
-			cpymo_audio_mix_samples(dst, src, write_size, info->format, c->volume);
+			cpymo_audio_mix_samples(dst, src, write_size, info->format, c->volume,
+				c->pan, info->channels);
 			c->converted_frame_current_offset += write_size;
 			dst += write_size;
 			len -= write_size;
@@ -520,6 +529,7 @@ void cpymo_audio_init(cpymo_audio_system *s)
 		s->channels[i].fade_left = 0;
 		s->channels[i].fade_total = 0;
 		s->channels[i].fade_from = 1;
+		s->channels[i].pan = 0;
 	}
 
 	s->bgm_name = NULL;
@@ -690,6 +700,19 @@ float cpymo_audio_get_channel_volume(size_t cid, const cpymo_audio_system *s)
 void cpymo_audio_set_channel_volume(size_t cid, cpymo_audio_system *s, float vol)
 {
 	s->channels[cid].volume = vol;
+}
+
+void cpymo_audio_set_channel_pan(size_t cid, cpymo_audio_system *s, float pan)
+{
+	if (cid >= CPYMO_AUDIO_MAX_CHANNELS) return;
+	if (pan < -1.0f) pan = -1.0f;
+	if (pan > 1.0f) pan = 1.0f;
+	s->channels[cid].pan = pan;
+}
+
+float cpymo_audio_get_channel_pan(size_t cid, const cpymo_audio_system *s)
+{
+	return cid < CPYMO_AUDIO_MAX_CHANNELS ? s->channels[cid].pan : 0.0f;
 }
 
 void cpymo_audio_set_se_volume(cpymo_audio_system *s, float vol)
@@ -972,6 +995,8 @@ float cpymo_audio_get_se_volume(const cpymo_audio_system *s)
 
 bool cpymo_audio_se_any_playing(cpymo_audio_system *s) { return false; }
 void cpymo_audio_fade_out(struct cpymo_engine *e, size_t cid, float seconds) {}
+void cpymo_audio_set_channel_pan(size_t cid, cpymo_audio_system *s, float pan) {}
+float cpymo_audio_get_channel_pan(size_t cid, const cpymo_audio_system *s) { return 0.0f; }
 void cpymo_audio_bgm_fade_out(struct cpymo_engine *e, float seconds) {}
 void cpymo_audio_se_fade_out_at(struct cpymo_engine *e, int se_index, float seconds) {}
 void cpymo_audio_vo_fade_out(struct cpymo_engine *e, float seconds) {}

@@ -426,6 +426,9 @@ void cpymo_audio_vo_fade_out(struct cpymo_engine *e, float seconds)
 {
 	cpymo_audio_vo_stop(e);
 }
+void cpymo_audio_set_channel_pan(size_t cid, cpymo_audio_system *s, float pan) {}
+float cpymo_audio_get_channel_pan(size_t cid, const cpymo_audio_system *s) { return 0.0f; }
+
 
 
 #endif
