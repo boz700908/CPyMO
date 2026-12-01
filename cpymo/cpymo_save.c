@@ -284,6 +284,9 @@ error_t cpymo_save_write(cpymo_engine * e, unsigned short save_id)
 #ifndef DISABLE_AUTOSAVE
 void cpymo_save_autosave(cpymo_engine *e)
 {
+	/* 场景鉴赏里重播不走自动存档——原作 fsave.lua 用 getExtra() 挡住的就是这个 */
+	if (e->extra_replay) return;
+
 	cpymo_save_write(e, 0);
 	cpymo_save_global_save(e);
 }

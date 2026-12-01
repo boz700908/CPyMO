@@ -78,6 +78,10 @@ struct cpymo_engine {
 
 	bool skipping;
 
+	/* 场景鉴赏重播中：不自动存档；脚本要跳到下一章时回鉴赏并恢复 BGM */
+	bool extra_replay;
+	char *extra_bgm;
+
 	/* 已读标记 / 全局变量的落盘节流（秒） */
 	float global_save_timer;
 

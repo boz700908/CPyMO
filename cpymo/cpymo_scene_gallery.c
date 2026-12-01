@@ -204,6 +204,14 @@ static error_t cpymo_scene_gallery_ok(struct cpymo_engine *e, void *selected)
 		if (e->interpreter->pending_change)
 			free(e->interpreter->pending_change);
 		e->interpreter->pending_change = target;
+
+		/* 进重播模式：不自动存档；场景演到「接下一章」时由解释器送回本页 */
+		e->extra_replay = true;
+		if (e->extra_bgm) free(e->extra_bgm);
+		{
+			const char *bgm = cpymo_audio_get_bgm_name(e);
+			e->extra_bgm = (bgm && *bgm) ? cpymo_str_copy_malloc(cpymo_str_pure(bgm)) : NULL;
+		}
 	}
 	else free(target);
 

@@ -206,6 +206,8 @@ error_t cpymo_engine_init(cpymo_engine *out, const char *gamedir)
 	// init hash flags
 	cpymo_hash_flags_init(&out->flags);
 	out->global_save_timer = 0;
+	out->extra_replay = false;
+	out->extra_bgm = NULL;
 
 	// init ui
 	out->ui = NULL;
@@ -299,6 +301,11 @@ void cpymo_engine_free(cpymo_engine *engine)
 	cpymo_a11y_speech_clear();
 #endif
 	while (engine->ui) cpymo_ui_exit(engine);
+
+	if (engine->extra_bgm) {
+		free(engine->extra_bgm);
+		engine->extra_bgm = NULL;
+	}
 
 	if (engine->assetloader.gamedir) {
 		error_t err = cpymo_save_global_save(engine);
