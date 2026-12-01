@@ -132,6 +132,7 @@ void cpymo_bg_transfer_operate(cpymo_engine *e)
 	bg->current_bg_h = bg->transform_next_bg_h;
 	bg->current_bg_x = bg->transform_next_bg_x;
 	bg->current_bg_y = bg->transform_next_bg_y;
+	bg->current_bg_zoom = bg->transform_next_bg_zoom;
 	bg->transform_draw = NULL;
 }
 

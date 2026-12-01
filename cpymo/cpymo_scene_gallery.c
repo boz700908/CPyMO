@@ -47,7 +47,7 @@ static void cpymo_scene_gallery_deleter(cpymo_engine *e, void *ui_)
 
 	if (g->title)
 		for (uintptr_t i = 0; i < g->count; ++i)
-			cpymo_backend_text_free(g->title[i]);
+			if (g->title[i]) cpymo_backend_text_free(g->title[i]);
 
 	if (g->locked_text) cpymo_backend_text_free(g->locked_text);
 
@@ -383,8 +383,12 @@ error_t cpymo_scene_gallery_enter(cpymo_engine *e)
 		float width;
 		err = cpymo_backend_text_create(&g->title[i], &width, title, g->font_size);
 		if (err != CPYMO_ERR_SUCC) {
-			for (uintptr_t k = 0; k < g->count; ++k)
-				if (g->title[k]) cpymo_backend_text_free(g->title[k]);
+			for (uintptr_t k = 0; k < g->count; ++k) {
+				if (g->title[k]) {
+					cpymo_backend_text_free(g->title[k]);
+					g->title[k] = NULL;
+				}
+			}
 			free(g->list);
 			g->list = NULL;
 			cpymo_ui_exit(e);

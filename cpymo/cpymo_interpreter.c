@@ -92,6 +92,10 @@ void cpymo_interpreter_free(cpymo_interpreter * interpreter)
 		interpreter->pending_change = NULL;
 	}
 
+	/* script 马上要被释放：留着这个指针会变成悬空值，导致下一个脚本
+	   恰好复用同一地址时被当成「已经标记过」，场景鉴赏就解不了锁 */
+	interpreter->scene_marked = NULL;
+
 	cpymo_interpreter *caller = interpreter->caller;
 	while (caller) {
 		cpymo_interpreter *to_free = caller;

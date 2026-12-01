@@ -738,7 +738,9 @@ void cpymo_audio_fade_out(cpymo_engine *e, size_t cid, float seconds)
 	}
 
 	if (c->fade_total <= 0.0f)
-		c->fade_from = c->volume > 0.0001f ? c->volume : 1.0f;
+		/* 从当前音量淡出：音量为 0（静音）时就该是无声的，
+		   不能用 1.0 兜底，否则静音状态下淡出会突然变响 */
+		c->fade_from = c->volume;
 
 	c->fade_total = seconds;
 	c->fade_left = seconds;

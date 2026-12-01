@@ -364,6 +364,8 @@ error_t cpymo_charas_tween_pos(
 	err = cpymo_chara_convert_to_mode0_pos(e, c, coord_mode, &x, &y);
 	CPYMO_THROW(err);
 
+	if (ease < 0) ease = 0;
+	if (ease > 3) ease = 3;
 	c->pos_ease = (cpymo_tween_ease)ease;
 	cpymo_tween_to(&c->pos_x, x, time);
 	cpymo_tween_to(&c->pos_y, y, time);
