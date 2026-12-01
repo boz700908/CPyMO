@@ -6,19 +6,30 @@
 #include "cpymo_ui.h"
 #include "cpymo_accessibility.h"
 #include "cpymo_interpreter.h"
+#include "cpymo_ui_patch.h"
+#include "cpymo_ui_extra.h"
 #include "../cpymo-backends/include/cpymo_backend_text.h"
+#include <assert.h>
 #include <stdlib.h>
 #include <string.h>
 
-/* 与相册（#album）保持同一套语义：
- *   未解锁的条目**照样列出来**，只是画成锁定占位（"？？？"）且确认无效；
- *   只有解锁后才显示标题、才能跳转。 */
+/* 与音乐盒（cpymo_music_box.c）同一套写法：
+ *   - 列表交给 cpymo_list_ui，同样的 nodes_per_screen / 循环 / 无障碍回调；
+ *   - 条目补丁层（cpymo.ui.item_set / item_hide / item_add）页面键 "scene"；
+ *   - 未解锁条目照样列出，画「？？？」，确认无效（与相册一致）。 */
+
+#if CPYMO_FEATURE_LEVEL >= 1
+#define CPYMO_SCENE_GALLERY_UI_PATCH(e) \
+	((e)->feature_level >= 1 ? &(e)->lua.ui_patch : NULL)
+#else
+#define CPYMO_SCENE_GALLERY_UI_PATCH(e) NULL
+#endif
 
 typedef struct {
 	char *list;
 
 	uintptr_t count;
-	cpymo_str *target;
+	cpymo_str *target;       /* 目标脚本[#标签] */
 	bool *unlocked;
 	cpymo_backend_text *title;
 	cpymo_backend_text locked_text;
@@ -57,10 +68,28 @@ static void *cpymo_scene_gallery_get_next(
 	const cpymo_engine *e, const void *ui_data, const void *cur)
 {
 	const cpymo_scene_gallery *g = (const cpymo_scene_gallery *)ui_data;
+	const cpymo_ui_patch *patch = CPYMO_SCENE_GALLERY_UI_PATCH(e);
 	uintptr_t index = cpymo_list_ui_encode_uint_node_dec(cur);
 
-	if (index + 1 < g->count)
-		return cpymo_list_ui_encode_uint_node_enc(index + 1);
+	/* 追加项接在最后一个场景之后 */
+	if (index >= g->count) {
+		uintptr_t k = index - g->count + 1;
+		if (k < cpymo_ui_patch_extra_count(patch, CPYMO_UI_PATCH_PAGE_SCENE))
+			return cpymo_list_ui_encode_uint_node_enc(g->count + k);
+		return NULL;
+	}
+
+	for (uintptr_t n = 0; n < g->count; ++n) {
+		if (++index >= g->count) break;
+		if (cpymo_ui_patch_hidden(
+			patch, CPYMO_UI_PATCH_PAGE_SCENE, (int)index))
+			continue;
+		return cpymo_list_ui_encode_uint_node_enc(index);
+	}
+
+	if (cpymo_ui_patch_extra_count(patch, CPYMO_UI_PATCH_PAGE_SCENE) > 0)
+		return cpymo_list_ui_encode_uint_node_enc(g->count);
+
 	return NULL;
 }
 
@@ -68,32 +97,77 @@ static void *cpymo_scene_gallery_get_prev(
 	const cpymo_engine *e, const void *ui_data, const void *cur)
 {
 	const cpymo_scene_gallery *g = (const cpymo_scene_gallery *)ui_data;
+	const cpymo_ui_patch *patch = CPYMO_SCENE_GALLERY_UI_PATCH(e);
 	uintptr_t index = cpymo_list_ui_encode_uint_node_dec(cur);
 
-	if (index > 0 && index <= g->count)
-		return cpymo_list_ui_encode_uint_node_enc(index - 1);
+	if (index >= g->count) {
+		if (index > g->count)
+			return cpymo_list_ui_encode_uint_node_enc(index - 1);
+
+		for (uintptr_t n = g->count; n > 0; --n) {
+			uintptr_t i = n - 1;
+			if (cpymo_ui_patch_hidden(
+				patch, CPYMO_UI_PATCH_PAGE_SCENE, (int)i))
+				continue;
+			return cpymo_list_ui_encode_uint_node_enc(i);
+		}
+		return NULL;
+	}
+
+	for (uintptr_t n = 0; n < g->count; ++n) {
+		if (index == 0) return NULL;
+		--index;
+		if (cpymo_ui_patch_hidden(
+			patch, CPYMO_UI_PATCH_PAGE_SCENE, (int)index))
+			continue;
+		return cpymo_list_ui_encode_uint_node_enc(index);
+	}
+
 	return NULL;
 }
 
 static void cpymo_scene_gallery_draw_node(
 	const cpymo_engine *e, const void *node_to_draw, float y)
 {
-	uintptr_t index = cpymo_list_ui_encode_uint_node_dec(node_to_draw);
+	uintptr_t node_index = cpymo_list_ui_encode_uint_node_dec(node_to_draw);
 	const cpymo_scene_gallery *g =
 		(const cpymo_scene_gallery *)cpymo_list_ui_data_const(e);
+	const cpymo_ui_patch *patch = CPYMO_SCENE_GALLERY_UI_PATCH(e);
 
-	if (index >= g->count) return;
+	if (node_index >= g->count) {
+		int extra = cpymo_ui_patch_extra_index(
+			patch, CPYMO_UI_PATCH_PAGE_SCENE, g->count, node_index);
+		if (extra >= 0) {
+			const char *extra_text = cpymo_ui_patch_extra_text(
+				patch, CPYMO_UI_PATCH_PAGE_SCENE, (size_t)extra);
+			cpymo_ui_extra_draw_text(extra_text, 0, y, g->font_size);
+		}
+		return;
+	}
 
-	if (!g->unlocked[index]) {
-		cpymo_backend_text_draw(
-			g->locked_text, 0, y + g->font_size,
-			cpymo_color_white, 1.0f,
-			cpymo_backend_image_draw_type_ui_element);
+	if (cpymo_ui_patch_hidden(
+		patch, CPYMO_UI_PATCH_PAGE_SCENE, (int)node_index))
+		return;
+
+	/* 未解锁：画「？？？」，不画真标题 */
+	if (!g->unlocked[node_index]) {
+		if (g->locked_text)
+			cpymo_backend_text_draw(
+				g->locked_text, 0, y + g->font_size,
+				cpymo_color_white, 1.0f,
+				cpymo_backend_image_draw_type_ui_element);
+		return;
+	}
+
+	const char *patched = cpymo_ui_patch_text(
+		patch, CPYMO_UI_PATCH_PAGE_SCENE, (int)node_index, NULL);
+	if (patched && *patched) {
+		cpymo_ui_extra_draw_text(patched, 0, y, g->font_size);
 		return;
 	}
 
 	cpymo_backend_text_draw(
-		g->title[index], 0, y + g->font_size, cpymo_color_white, 1.0f,
+		g->title[node_index], 0, y + g->font_size, cpymo_color_white, 1.0f,
 		cpymo_backend_image_draw_type_ui_element);
 }
 
@@ -101,16 +175,30 @@ static error_t cpymo_scene_gallery_ok(struct cpymo_engine *e, void *selected)
 {
 	const cpymo_scene_gallery *g =
 		(const cpymo_scene_gallery *)cpymo_list_ui_data_const(e);
-	uintptr_t index = cpymo_list_ui_encode_uint_node_dec(selected);
+	uintptr_t node_index = cpymo_list_ui_encode_uint_node_dec(selected);
 
-	if (index >= g->count) return CPYMO_ERR_SUCC;
+	/* 追加项不是场景，点击只派发给 Lua 回调 */
+	if (node_index >= g->count) {
+#if CPYMO_FEATURE_LEVEL >= 1
+		cpymo_lua_ui_page_click(
+			&e->lua, CPYMO_UI_PATCH_PAGE_SCENE,
+			(int)(node_index - g->count));
+#endif
+		return CPYMO_ERR_SUCC;
+	}
 
-	/* 与相册一致：未解锁的条目点了没反应 */
-	if (!g->unlocked[index]) return CPYMO_ERR_SUCC;
+	/* 未解锁点了没反应（与相册一致） */
+	if (!g->unlocked[node_index]) return CPYMO_ERR_SUCC;
 
-	char *target = (char *)malloc(g->target[index].len + 1);
+#if CPYMO_FEATURE_LEVEL >= 1
+	if (cpymo_lua_ui_item_click(
+		&e->lua, CPYMO_UI_PATCH_PAGE_SCENE, (int)node_index))
+		return CPYMO_ERR_SUCC;
+#endif
+
+	char *target = (char *)malloc(g->target[node_index].len + 1);
 	if (target == NULL) return CPYMO_ERR_OUT_OF_MEM;
-	cpymo_str_copy(target, g->target[index].len + 1, g->target[index]);
+	cpymo_str_copy(target, g->target[node_index].len + 1, g->target[node_index]);
 
 	if (e->interpreter) {
 		if (e->interpreter->pending_change)
@@ -125,22 +213,39 @@ static error_t cpymo_scene_gallery_ok(struct cpymo_engine *e, void *selected)
 }
 
 #ifdef ENABLE_TEXT_EXTRACT
-static error_t cpymo_scene_gallery_selection_changed(
-	cpymo_engine *e, void *selected)
+static error_t cpymo_scene_gallery_selection_changed(cpymo_engine *e, void *selected)
 {
 	const cpymo_scene_gallery *g =
 		(const cpymo_scene_gallery *)cpymo_list_ui_data_const(e);
-	uintptr_t index = cpymo_list_ui_encode_uint_node_dec(selected);
+	const cpymo_ui_patch *patch = CPYMO_SCENE_GALLERY_UI_PATCH(e);
+	uintptr_t node_index = cpymo_list_ui_encode_uint_node_dec(selected);
 
-	if (index >= g->count) return CPYMO_ERR_SUCC;
+	if (node_index >= g->count) {
+		int extra = cpymo_ui_patch_extra_index(
+			patch, CPYMO_UI_PATCH_PAGE_SCENE, g->count, node_index);
+		if (extra >= 0) {
+			const char *t = cpymo_ui_patch_extra_text(
+				patch, CPYMO_UI_PATCH_PAGE_SCENE, (size_t)extra);
+			if (t && *t) cpymo_a11y_speak(t);
+		}
+		return CPYMO_ERR_SUCC;
+	}
 
-	if (!g->unlocked[index]) {
+	if (cpymo_ui_patch_hidden(
+		patch, CPYMO_UI_PATCH_PAGE_SCENE, (int)node_index))
+		return CPYMO_ERR_SUCC;
+
+	/* 未解锁只念「？？？」 */
+	if (!g->unlocked[node_index]) {
 		cpymo_a11y_speak("？？？");
 		return CPYMO_ERR_SUCC;
 	}
 
-	if (g->title_text && g->title_text[index])
-		cpymo_a11y_speak(g->title_text[index]);
+	const char *patched = cpymo_ui_patch_text(
+		patch, CPYMO_UI_PATCH_PAGE_SCENE, (int)node_index, NULL);
+	if (patched && *patched) cpymo_a11y_speak(patched);
+	else if (g->title_text && g->title_text[node_index])
+		cpymo_a11y_speak(g->title_text[node_index]);
 
 	return CPYMO_ERR_SUCC;
 }
@@ -203,7 +308,6 @@ error_t cpymo_scene_gallery_enter(cpymo_engine *e)
 	g->target = (cpymo_str *)malloc(
 		(sizeof(cpymo_str) + sizeof(cpymo_backend_text)) * g->count);
 	g->unlocked = (bool *)malloc(sizeof(bool) * g->count);
-
 	if (g->target == NULL || g->unlocked == NULL) {
 		free(g->list);
 		g->list = NULL;
@@ -212,8 +316,7 @@ error_t cpymo_scene_gallery_enter(cpymo_engine *e)
 	}
 
 	g->title = (cpymo_backend_text *)(g->target + g->count);
-	for (uintptr_t i = 0; i < g->count; ++i)
-		g->title[i] = NULL;
+	for (uintptr_t i = 0; i < g->count; ++i) g->title[i] = NULL;
 
 	const cpymo_gameconfig *c = &e->gameconfig;
 	g->font_size = c->fontsize / 240.0f * c->imagesize_h * 0.8f;
@@ -250,15 +353,11 @@ error_t cpymo_scene_gallery_enter(cpymo_engine *e)
 
 		g->target[i] = target;
 
-		/* 与音乐盒一致的三档语义：
-		   第 3 列省略 -> 全部解锁；写 - / played -> 进入过该脚本（看过这个场景）；
-		   其它 -> 当变量名，非 0 才解锁。 */
 		if (unlock.len == 0) {
 			g->unlocked[i] = true;
 		}
 		else if (cpymo_str_equals_str(unlock, "played")
 			|| cpymo_str_equals_str(unlock, "-")) {
-			/* 有 #标签 就按「到达过该标签」，否则按「进入过该脚本」 */
 			uint64_t h;
 			cpymo_str_hash_init(&h);
 			cpymo_str_hash_append_cstr(&h, "scene:");
@@ -289,15 +388,13 @@ error_t cpymo_scene_gallery_enter(cpymo_engine *e)
 
 	g->count = i;
 
-	uintptr_t first = 0;
-	while (first < g->count && !g->unlocked[first]) first++;
-	if (first >= g->count) first = 0;
+	cpymo_ui_patch_set_base(
+		CPYMO_SCENE_GALLERY_UI_PATCH(e), CPYMO_UI_PATCH_PAGE_SCENE, g->count);
 
-	cpymo_list_ui_set_current_node(e, cpymo_list_ui_encode_uint_node_enc(first));
+	cpymo_list_ui_set_current_node(e, cpymo_list_ui_encode_uint_node_enc(0));
 
 #ifdef ENABLE_TEXT_EXTRACT
-	if (g->unlocked[first] && g->title_text[first])
-		cpymo_a11y_speak(g->title_text[first]);
+	if (g->unlocked[0] && g->title_text[0]) cpymo_a11y_speak(g->title_text[0]);
 	else cpymo_a11y_speak("？？？");
 #endif
 

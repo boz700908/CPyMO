@@ -23,6 +23,7 @@
 #define CPYMO_UI_PATCH_PAGE_MUSIC "music"
 #define CPYMO_UI_PATCH_PAGE_BACKLOG "backlog"
 #define CPYMO_UI_PATCH_PAGE_ALBUM "album"
+#define CPYMO_UI_PATCH_PAGE_SCENE "scene"
 #define CPYMO_UI_PATCH_PAGE_SELECT "select"
 #define CPYMO_UI_PATCH_PAGE_MSGBOX "msgbox"
 #define CPYMO_UI_PATCH_PAGE_RMENU "rmenu"
