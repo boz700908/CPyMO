@@ -89,7 +89,7 @@ error_t cpymo_charas_pos(
 
 /* 与 cpymo_charas_pos 相同，但用 time 秒做补间（0 等价于直接吸附）。 */
 error_t cpymo_charas_tween_pos(
-	cpymo_engine *e,
+	struct cpymo_engine *,
 	int chara_id, int coord_mode, float x, float y, float time);
 
 void cpymo_charas_update(struct cpymo_engine *e, float delta_time);
