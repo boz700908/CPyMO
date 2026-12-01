@@ -22,7 +22,7 @@ struct cpymo_interpreter {
 	char *pending_change;
 
 	/* 上一次标记过「已进入」的脚本（场景鉴赏的 -/played 用） */
-	struct cpymo_script *scene_marked;
+	cpymo_script *scene_marked;
 
 	struct {
 		size_t cur_line;
