@@ -22,6 +22,8 @@ typedef struct {
 	uintptr_t music_count;
 	cpymo_str *music_filename;
 	cpymo_backend_text *music_title;
+	bool *music_unlocked;  /* music_list 第 3 列：解锁变量（空=始终解锁）*/
+	cpymo_backend_text locked_text;
 
 #ifdef ENABLE_TEXT_EXTRACT
 	char **music_title_text;
@@ -48,6 +50,8 @@ static void cpymo_music_box_deleter(cpymo_engine *e, void *ui_)
 
 	if (box->music_list) free(box->music_list);
 	if (box->music_filename) free(box->music_filename);
+	if (box->music_unlocked) free(box->music_unlocked);
+	if (box->locked_text) cpymo_backend_text_free(box->locked_text);
 }
 
 static void *cpymo_music_box_get_next(const cpymo_engine *e, const void *ui_data, const void *cur)
@@ -135,6 +139,16 @@ static void cpymo_musicbox_draw_node(const cpymo_engine *e, const void *node_to_
 		patch, CPYMO_UI_PATCH_PAGE_MUSIC, (int)node_index))
 		return;
 
+	/* 与相册一致：未解锁照列，画成锁定占位 */
+	if (box->music_unlocked && !box->music_unlocked[node_index]) {
+		if (box->locked_text)
+			cpymo_backend_text_draw(
+				box->locked_text, 0, y + box->font_size,
+				cpymo_color_white, 1.0f,
+				cpymo_backend_image_draw_type_ui_element);
+		return;
+	}
+
 	/* 条目改写：补丁文本优先，命中时不再绘制原曲目名。 */
 	const char *patched = cpymo_ui_patch_text(
 		patch, CPYMO_UI_PATCH_PAGE_MUSIC, (int)node_index, NULL);
@@ -164,6 +178,10 @@ static error_t cpymo_musicbox_ok(struct cpymo_engine *e, void *selected)
 #endif
 		return CPYMO_ERR_SUCC;
 	}
+
+	/* 与相册一致：未解锁点了没反应 */
+	if (box->music_unlocked && !box->music_unlocked[node_index])
+		return CPYMO_ERR_SUCC;
 
 #if CPYMO_FEATURE_LEVEL >= 1
 	if (cpymo_lua_ui_item_click(
@@ -233,6 +251,8 @@ error_t cpymo_music_box_enter(cpymo_engine *e)
 	box->music_list = NULL;
 	box->music_filename = NULL;
 	box->music_title = NULL;
+	box->music_unlocked = NULL;
+	box->locked_text = NULL;
 	#ifdef ENABLE_TEXT_EXTRACT
 	box->music_title_text = NULL;
 	#endif
@@ -280,9 +300,20 @@ error_t cpymo_music_box_enter(cpymo_engine *e)
 	for (uintptr_t i = 0; i < box->music_count; ++i)
 		box->music_title[i] = NULL;
 
+	box->music_unlocked = (bool *)malloc(sizeof(bool) * box->music_count);
+	if (box->music_unlocked == NULL) {
+		free(box->music_list);
+		box->music_list = NULL;
+		return CPYMO_ERR_OUT_OF_MEM;
+	}
+
 	uintptr_t i = 0;
 	const cpymo_gameconfig *c = &e->gameconfig;
 	box->font_size = c->fontsize / 240.0f * c->imagesize_h * 0.8f;
+
+	err = cpymo_backend_text_create(
+		&box->locked_text, NULL, cpymo_str_pure("？？？"), box->font_size);
+	if (err != CPYMO_ERR_SUCC) box->locked_text = NULL;
 
 #ifdef ENABLE_TEXT_EXTRACT
 	box->music_title_text = (char **)malloc(sizeof(char *) * box->music_count);
@@ -297,12 +328,19 @@ error_t cpymo_music_box_enter(cpymo_engine *e)
 		cpymo_str music_title =
 			cpymo_parser_curline_pop_commacell(&p);
 
+		/* 第 3 列（可选）：解锁变量名，变量为 0 则这首不显示 */
+		cpymo_str music_unlock =
+			cpymo_parser_curline_pop_commacell(&p);
+
 		cpymo_str_trim(&music_file);
 		cpymo_str_trim(&music_title);
+		cpymo_str_trim(&music_unlock);
 
 		if (music_file.len == 0) continue;
 
 		box->music_filename[i] = music_file;
+		box->music_unlocked[i] = music_unlock.len == 0
+			|| cpymo_vars_get(&e->vars, music_unlock) != 0;
 
 #ifdef ENABLE_TEXT_EXTRACT
 		if (box->music_title_text) 

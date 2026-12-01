@@ -18,6 +18,9 @@ struct cpymo_interpreter {
 
 	struct cpymo_interpreter *caller;
 
+	/* 鉴赏页选完场景后挂在这里，下一步自动切脚本 */
+	char *pending_change;
+
 	struct {
 		size_t cur_line;
 	} checkpoint;

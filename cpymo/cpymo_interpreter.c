@@ -3,6 +3,7 @@
 #include "cpymo_engine.h"
 #include "cpymo_album.h"
 #include "cpymo_music_box.h"
+#include "cpymo_scene_gallery.h"
 #include "cpymo_config_ui.h"
 #include "cpymo_save_ui.h"
 #include "cpymo_save.h"
@@ -37,6 +38,7 @@ void cpymo_interpreter_init(
 		out->script->script_content, 
 		out->script->script_content_len);
 	out->no_more_content = false;
+	out->pending_change = NULL;
 	out->caller = caller;
 	out->checkpoint.cur_line = 0;
 }
@@ -84,6 +86,11 @@ error_t cpymo_interpreter_goto_line(cpymo_interpreter * interpreter, uint64_t li
 
 void cpymo_interpreter_free(cpymo_interpreter * interpreter)
 {
+	if (interpreter->pending_change) {
+		free(interpreter->pending_change);
+		interpreter->pending_change = NULL;
+	}
+
 	cpymo_interpreter *caller = interpreter->caller;
 	while (caller) {
 		cpymo_interpreter *to_free = caller;
@@ -150,6 +157,26 @@ error_t cpymo_interpreter_execute_step(cpymo_interpreter * interpreter, cpymo_en
 	case EXEC_CONTVAL_OK: break;
 	case EXEC_CONTVAL_INTERPRETER_UPDATED: interpreter = engine->interpreter; break;
 	default: return CPYMO_ERR_INVALID_ARG;
+	}
+
+	/* 场景鉴赏选完：先把脚本换掉，再从新脚本第一行开始跑 */
+	if (interpreter->pending_change) {
+		char *target = interpreter->pending_change;
+		interpreter->pending_change = NULL;
+
+		bool own_script = interpreter->own_script;
+		interpreter->own_script = false;
+		cpymo_script *old_script = interpreter->script;
+		cpymo_interpreter *caller = interpreter->caller;
+		interpreter->caller = NULL;
+
+		cpymo_interpreter_free(interpreter);
+		error_t change_err = cpymo_interpreter_init_script(
+			interpreter, cpymo_str_pure(target), &engine->assetloader, caller);
+		if (own_script) cpymo_script_free(old_script);
+		free(target);
+
+		return change_err;
 	}
 
 	cpymo_str command =
@@ -2456,6 +2483,10 @@ static error_t cpymo_interpreter_dispatch(cpymo_str command, cpymo_interpreter *
 
 	D("music") {
 		return cpymo_music_box_enter(engine);
+	}
+
+	D("scenes") {
+		return cpymo_scene_gallery_enter(engine);
 	}
 
 	D("date") {
