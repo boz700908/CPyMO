@@ -1,6 +1,6 @@
 # CPyMO 指令参考（PyMO / YukimiScript 双写法）
 
-本文按引擎实际分派的 **75 条命令**逐条给出两种写法：
+本文按引擎实际分派的 **77 条命令**逐条给出两种写法：
 
 - **PyMO 脚本**：`.pymo` 文本，行首 `#命令名`，参数用**半角逗号**分隔，一行一条指令。
 - **YukimiScript**：`.ykm` 文本，行首 `@命令名`，参数用**空格**分隔，可选参数可写成 `--参数名 值`。
@@ -171,8 +171,9 @@ a:她把[Crimson](style=color~#DC143C)色的围巾系好。
 
 ### `chara_pos` — 更改立绘位置
 
-- PyMO：`#chara_pos id,new_x,new_y,coord_mode[,time]`
-- ykm：`@chara_pos id new_x new_y [coord_mode=cm5] [time=0]`
+- PyMO：`#chara_pos id,new_x,new_y,coord_mode[,time[,ease]]`
+- ykm：`@chara_pos id new_x new_y [coord_mode=cm5] [time=0] [ease=0]`
+- `ease`：缓动曲线 `0` 线性、`1` 缓入、`2` 缓出、`3` 缓入缓出（省略或越界按 0）。
 - `time`（毫秒，可选）：大于 0 时做补间位移并阻塞脚本到移动结束；省略或 0 就是瞬时吸附（老行为）。
 
 ### `bg` — 加载背景
@@ -214,6 +215,9 @@ a:她把[Crimson](style=color~#DC143C)色的围巾系好。
 
 - 片源路径写死为 `video/<file>.mp4`，`file` **不带扩展名**（写了 `.mp4` 会变成 `.mp4.mp4`）。
 - `gameconfig` 的 `playvideo` 写 `0` 时整条命令跳过，跳过前会停掉 bgm、se、voice。
+- **视频没有音频轨时**：音频层全程不参与，既不停 BGM/SE、也不占用音频通道，只放画面（2026-11-30 修：原来是取错 stream 下标越界，视频会当场退出）。
+- **视频放完**（有音频轨时）：BGM 与**循环中的 SE** 会按名字重新开始播放；一次性音效不重放。所以给视频另配 BGM 是不必要的，脚本里也别再补 `#se`。
+- **后端不支持视频**（text、ascii-art、PSP、PSV、Wii 等）：这条命令什么都不做，也不会再去停音频（以前会把音乐永久关掉）。
 
 ### `textbox` — 更换对话框图片
 
@@ -578,6 +582,12 @@ ykm 另有一套结构化条件（不需要标签）：
 
 ---
 
+### `msgoff` / `msgon` — 隐藏 / 恢复对话框
+
+- PyMO：`#msgoff`、`#msgon`　ykm：`@msgoff`、`@msgon`
+- 只藏掉对话框与名字框的**贴图**，文字照常显示；不需要再准备 blankbox/blankname 两张空图。
+- 与 `#say` 的 `no_box` 互不影响，重启脚本（`#change`）后仍是隐藏状态，记得显式 `#msgon`。
+
 ## 5. 系统
 
 ### `load` — 读档
@@ -677,7 +687,7 @@ PyMO 侧不需要手写收尾行：`pymo2ykm.ps1` 会把单行语法展开成「
 
 ## 9. 覆盖与验证
 
-本文的命令集与引擎分派表一致（75 条：57 条基础命令 + 18 条多角色族与 `*_do` 收尾形态），
+本文的命令集与引擎分派表一致（77 条：59 条基础命令 + 18 条多角色族与 `*_do` 收尾形态），
 并用一份测试游戏在 ascii-art 后端上逐条执行过：非阻塞命令一次性跑完并断言状态，阻塞命令
 （`say`、`waitkey`、`wait_se`、`text`、`input`、`sel` 与 `select_*`、`album`、`music`、`config`、`intro`、`load`）
 各自在独立目录里用伪终端喂键跑通，全部无 `[Error]`。

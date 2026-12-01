@@ -161,13 +161,13 @@
 @__type_symbol charaID a
 @__type time int
 
-- extern chara_pos charaID new_x new_y coord_mode time=0
-- macro  chara_pos charaID new_x new_y coord_mode=cm5 time=0
+- extern chara_pos charaID new_x new_y coord_mode time=0 ease=0
+- macro  chara_pos charaID new_x new_y coord_mode=cm5 time=0 ease=0
 @__type charaID int
 @__type new_x number
 @__type new_y number
 @__type_coord_mode coord_mode
-@chara_pos charaID new_x new_y coord_mode time
+@chara_pos charaID new_x new_y coord_mode time ease
 
 - extern bg filename transition=BG_ALPHA time=300 x=0 y=0 zoom=100
 @__type filename string
@@ -436,6 +436,10 @@
 @__type file string
 
 - extern vo_stop ms=null
+
+- extern msgoff
+
+- extern msgon
 
 
 # V. System

@@ -615,7 +615,7 @@ stb_truetype 那份的查找顺序（**引擎**：`cpymo_backend_font.c` 的 `cp
 
 | 事情 | 哪些后端支持 |
 | --- | --- |
-| 影片（`movie`） | 解码在引擎侧：`cpymo/cpymo_movie.c` 直接调 libavformat/libavcodec，桌面 CMake 是 `find_package(FFMPEG REQUIRED)`。要不要影片只看构建里的 `DISABLE_MOVIE`，与图形后端无关。**固定没有视频**：ascii-art、text、PSP、PSV、Wii（`sdl1/Makefile.Wii:29`）、Windows 的 `sdl2/Makefile.Win32`（`:39`）。**默认有、但在某些音频选项下被关掉**：`sdl2/Makefile` 与 `sdl1/Makefile`（加 `DISABLE_AUDIO=1`、或改用 `USE_SDL2_MIXER=1` / `USE_SDL_MIXER=1` 音频时就带上 `-DDISABLE_MOVIE`）、Emscripten（只有 `AUDIO_BACKEND=ffmpeg` 才有影片）。**有视频**：桌面与 iOS 的 CMake、Switch、3DS、libretro。片源扩展名写死在引擎里：`#movie <名>` 只找 `video/<名>.mp4`，参数别自带 `.mp4`。`gameconfig` 的 `playvideo` 写 `0` 时这条命令静默跳过——跳过前会先把 bgm、se、voice 停掉，只留一句 `[Info] Playvideo is disabled in gameconfig.` |
+| 影片（`movie`） | 解码在引擎侧：`cpymo/cpymo_movie.c` 直接调 libavformat/libavcodec，桌面 CMake 是 `find_package(FFMPEG REQUIRED)`。要不要影片只看构建里的 `DISABLE_MOVIE`，与图形后端无关。**固定没有视频**：ascii-art、text、PSP、PSV、Wii（`sdl1/Makefile.Wii:29`）、Windows 的 `sdl2/Makefile.Win32`（`:39`）。**默认有、但在某些音频选项下被关掉**：`sdl2/Makefile` 与 `sdl1/Makefile`（加 `DISABLE_AUDIO=1`、或改用 `USE_SDL2_MIXER=1` / `USE_SDL_MIXER=1` 音频时就带上 `-DDISABLE_MOVIE`）、Emscripten（只有 `AUDIO_BACKEND=ffmpeg` 才有影片）。**有视频**：桌面与 iOS 的 CMake、Switch、3DS、libretro。片源扩展名写死在引擎里：`#movie <名>` 只找 `video/<名>.mp4`，参数别自带 `.mp4`。`gameconfig` 的 `playvideo` 写 `0` 时这条命令静默跳过——跳过前会先把 bgm、se、voice 停掉，只留一句 `[Info] Playvideo is disabled in gameconfig.` **视频自身没有音频轨时音频层完全不参与**（不停 BGM/SE，只放画面）；有音频轨时放完会按名字恢复 BGM 与**循环中的 SE**；后端不支持视频时这条命令是空操作、不会动音频。 |
 | 文本输入（`input`） | 只有实现了 SDL_TEXTINPUT 的后端 |
 | 立绘遮罩（`_mask`） | 与后端无关，只跟 `platform` 有关（见 7.2） |
 | 语音/音效 | 需要有音频后端，ascii-art 后端没有 |
@@ -832,7 +832,7 @@ PyMO 游戏通常是两种形态之一：
 | CG / 音乐鉴赏 | `#album` + `album_list.txt`、`#music` | 音乐鉴赏没有解锁判定，列出来就能听；CG 的图只从 `bg/` 里加载（6.1） |
 | 一次点击触发多处变化 | 逐条发命令：`#bg` 一条、`#chara` 一条、`#se` 一条 | 命令逐条执行，只有带时间的命令会阻塞 |
 
-格式上的硬线在 7.4 与 8.2：图片格式由 `bgformat`、`charaformat` 等键决定；音频只认 ogg / mp3 / wav（`amr`、`aac` 不认，`midi` 看后端的 SDL_mixer 构建）；影片要后端链了 FFmpeg 才能播。75 条命令的完整参数见 [CPyMO 指令参考.md](CPyMO%20指令参考.md)。
+格式上的硬线在 7.4 与 8.2：图片格式由 `bgformat`、`charaformat` 等键决定；音频只认 ogg / mp3 / wav（`amr`、`aac` 不认，`midi` 看后端的 SDL_mixer 构建）；影片要后端链了 FFmpeg 才能播。77 条命令的完整参数见 [CPyMO 指令参考.md](CPyMO%20指令参考.md)。
 
 ### 9.6 其他引擎：素材提取与格式统一
 
