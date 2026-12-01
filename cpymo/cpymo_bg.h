@@ -12,11 +12,13 @@ typedef struct {
 	cpymo_backend_image current_bg;
 	float current_bg_x, current_bg_y;
 	int current_bg_w, current_bg_h;
+	float current_bg_zoom;
 
 	// Transformation Effect
 	cpymo_backend_image transform_next_bg;
 	float transform_next_bg_x, transform_next_bg_y;
 	int transform_next_bg_w, transform_next_bg_h;
+	float transform_next_bg_zoom;
 	cpymo_tween transform_progression;
 	void (*transform_draw)(const struct cpymo_engine *);
 
@@ -34,6 +36,8 @@ static inline void cpymo_bg_init(cpymo_bg *bg)
 	bg->current_bg = NULL;
 	bg->current_bg_x = 0;
 	bg->current_bg_y = 0;
+	bg->current_bg_zoom = 1.0f;
+	bg->transform_next_bg_zoom = 1.0f;
 	bg->transform_next_bg = NULL;
 	bg->transform_draw = NULL;
 	bg->follow_chara_quake = false;
@@ -56,7 +60,8 @@ error_t cpymo_bg_command(
 	cpymo_str transition,
 	float x,
 	float y,
-	float time);
+	float time,
+	float zoom);
 
 static inline void cpymo_bg_follow_chara_quake(cpymo_bg *bg, bool enabled)
 { 

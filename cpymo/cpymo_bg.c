@@ -39,11 +39,16 @@ void cpymo_bg_draw(const cpymo_engine *e)
 			follow_chara_anime_y = c->anime_pos[c->anime_pos_current * 2 + 1] * (float)e->gameconfig.imagesize_h / 360.0f;
 		}
 
+		/* zoom 是百分比（100 = 原始大小），以背景中心为锚点缩放 */
+		float zoom = bg->current_bg_zoom > 0.01f ? bg->current_bg_zoom : 1.0f;
+		float dst_w = (float)bg->current_bg_w * zoom;
+		float dst_h = (float)bg->current_bg_h * zoom;
+
 		cpymo_backend_image_draw(
-			bg->current_bg_x + follow_chara_anime_x,
-			bg->current_bg_y + follow_chara_anime_y,
-			(float)bg->current_bg_w,
-			(float)bg->current_bg_h,
+			bg->current_bg_x + ((float)bg->current_bg_w - dst_w) * 0.5f + follow_chara_anime_x,
+			bg->current_bg_y + ((float)bg->current_bg_h - dst_h) * 0.5f + follow_chara_anime_y,
+			dst_w,
+			dst_h,
 			bg->current_bg,
 			0,
 			0,
@@ -66,11 +71,14 @@ static void cpymo_bg_draw_transform_effect_alpha(const cpymo_engine *e)
 	const cpymo_bg *bg = &e->bg;
 
 	assert(bg->transform_next_bg);
+	float zoom = bg->transform_next_bg_zoom > 0.01f ? bg->transform_next_bg_zoom : 1.0f;
+	float dst_w = (float)bg->transform_next_bg_w * zoom;
+	float dst_h = (float)bg->transform_next_bg_h * zoom;
 	cpymo_backend_image_draw(
-		bg->transform_next_bg_x,
-		bg->transform_next_bg_y,
-		(float)bg->transform_next_bg_w,
-		(float)bg->transform_next_bg_h,
+		bg->transform_next_bg_x + ((float)bg->transform_next_bg_w - dst_w) * 0.5f,
+		bg->transform_next_bg_y + ((float)bg->transform_next_bg_h - dst_h) * 0.5f,
+		dst_w,
+		dst_h,
 		bg->transform_next_bg,
 		0,
 		0,
@@ -236,15 +244,25 @@ error_t cpymo_bg_command(
 	cpymo_str transition,
 	float x,
 	float y,
-	float time)
+	float time,
+	float zoom)
 {
 
 #ifdef LOW_FRAME_RATE
 	transition = cpymo_str_pure("BG_NOFADE");
 #endif
 
-	if (cpymo_str_equals_str(transition, "BG_NOFADE") || time <= 0.00001f)
-		return cpymo_bg_command_low_memory(engine, bg, bgname, x, y);
+	if (zoom <= 0.01f) zoom = 1.0f;
+	bg->current_bg_zoom = zoom;
+	bg->transform_next_bg_zoom = zoom;
+	/* current_bg_zoom 供 low_memory 路径之外使用；上面的早退分支会再设一次 */
+
+	if (cpymo_str_equals_str(transition, "BG_NOFADE") || time <= 0.00001f) {
+		/* low_memory 会 reset 背景（把 zoom 冲回 1.0），所以要在它之后再设 */
+		error_t err = cpymo_bg_command_low_memory(engine, bg, bgname, x, y);
+		if (err == CPYMO_ERR_SUCC) bg->current_bg_zoom = zoom;
+		return err;
+	}
 
 	int w, h;
 	cpymo_backend_image img;

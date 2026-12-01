@@ -62,6 +62,9 @@ typedef struct {
 	cpymo_package_stream_reader package_reader;
 
 	int stream_id;
+
+	/* 淡出：按混合走的样本时长推进，不阻塞脚本 */
+	float fade_left, fade_total, fade_from;
 } cpymo_audio_channel;
 
 typedef struct {
@@ -128,6 +131,12 @@ error_t cpymo_audio_vo_play(struct cpymo_engine *e, cpymo_str voname);
 void cpymo_audio_vo_stop(struct cpymo_engine *e);
 
 error_t cpymo_audio_play_video(struct cpymo_engine *e, const char *path);
+
+/* 毫秒淡出（seconds <= 0 等价于立即停） */
+void cpymo_audio_fade_out(struct cpymo_engine *e, size_t cid, float seconds);
+void cpymo_audio_bgm_fade_out(struct cpymo_engine *e, float seconds);
+void cpymo_audio_se_fade_out_at(struct cpymo_engine *e, int se_index, float seconds);
+void cpymo_audio_vo_fade_out(struct cpymo_engine *e, float seconds);
 
 const char *cpymo_audio_get_bgm_name(struct cpymo_engine *e);
 

@@ -1241,6 +1241,7 @@ static error_t cpymo_interpreter_dispatch(cpymo_str command, cpymo_interpreter *
 		POP_ARG(time_str);
 		POP_ARG(x_str);
 		POP_ARG(y_str);
+		POP_ARG(zoom_str);
 
 		float x, y, time;
 
@@ -1259,6 +1260,9 @@ static error_t cpymo_interpreter_dispatch(cpymo_str command, cpymo_interpreter *
 		if (IS_EMPTY(x_str)) x = 0.0f; else x = (float)cpymo_str_atoi(x_str);
 		if (IS_EMPTY(y_str)) y = 0.0f; else y = (float)cpymo_str_atoi(y_str);
 
+		/* 第 6 个参数：缩放百分比（100 = 原始大小，省略即 100） */
+		float zoom = IS_EMPTY(zoom_str) ? 1.0f : cpymo_str_atof(zoom_str) / 100.0f;
+
 		if (IS_EMPTY(transition)) {
 			transition.begin = "BG_ALPHA";
 			transition.len = strlen(transition.begin);
@@ -1271,7 +1275,8 @@ static error_t cpymo_interpreter_dispatch(cpymo_str command, cpymo_interpreter *
 			transition,
 			x,
 			y,
-			time
+			time,
+			zoom
 		);
 
 		return err;
@@ -2266,7 +2271,12 @@ static error_t cpymo_interpreter_dispatch(cpymo_str command, cpymo_interpreter *
 	}
 
 	D("bgm_stop") {
-		cpymo_audio_bgm_stop(engine);
+		POP_ARG(ms_str);
+		float ms = IS_EMPTY(ms_str) ? 0.0f : (float)cpymo_str_atoi(ms_str);
+
+		if (ms > 0) cpymo_audio_bgm_fade_out(engine, ms / 1000.0f);
+		else cpymo_audio_bgm_stop(engine);
+
 		CONT_NEXTLINE;
 	}
 
@@ -2303,12 +2313,21 @@ static error_t cpymo_interpreter_dispatch(cpymo_str command, cpymo_interpreter *
 
 	D("se_stop") {
 		POP_ARG(se_index_s);
+		POP_ARG(ms_str);
+
+		float ms = IS_EMPTY(ms_str) ? 0.0f : (float)cpymo_str_atoi(ms_str);
 
 		if (IS_EMPTY(se_index_s)) {
-			cpymo_audio_se_stop(engine);
+			if (ms > 0) {
+				for (int i = 0; i < CPYMO_AUDIO_SE_CHANNELS; ++i)
+					cpymo_audio_se_fade_out_at(engine, i, ms / 1000.0f);
+			}
+			else cpymo_audio_se_stop(engine);
 		}
 		else {
-			cpymo_audio_se_stop_at(engine, cpymo_str_atoi(se_index_s) - 1);
+			int se_index = cpymo_str_atoi(se_index_s) - 1;
+			if (ms > 0) cpymo_audio_se_fade_out_at(engine, se_index, ms / 1000.0f);
+			else cpymo_audio_se_stop_at(engine, se_index);
 		}
 
 		CONT_NEXTLINE;
@@ -2336,7 +2355,12 @@ static error_t cpymo_interpreter_dispatch(cpymo_str command, cpymo_interpreter *
 	}
 
 	D("vo_stop") {
-		cpymo_audio_vo_stop(engine);
+		POP_ARG(ms_str);
+		float ms = IS_EMPTY(ms_str) ? 0.0f : (float)cpymo_str_atoi(ms_str);
+
+		if (ms > 0) cpymo_audio_vo_fade_out(engine, ms / 1000.0f);
+		else cpymo_audio_vo_stop(engine);
+
 		CONT_NEXTLINE;
 	}
 

@@ -474,7 +474,7 @@ error_t cpymo_save_load_savedata(cpymo_engine *e, FILE *save)
 			&e->bg,
 			cpymo_str_pure(strbuf),
 			cpymo_str_pure("BG_NOFADE"),
-			0, 0, 0);
+			0, 0, 0, 1.0f);
 
 		e->bg.current_bg_x = (float)CAST(int32_t, bg_params[0]) / (1 << 16) * e->gameconfig.imagesize_w;
 		e->bg.current_bg_y = (float)CAST(int32_t, bg_params[1]) / (1 << 16) * e->gameconfig.imagesize_h;

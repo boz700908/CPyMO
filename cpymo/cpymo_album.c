@@ -1123,7 +1123,7 @@ static void cpymo_album_deleter(cpymo_engine *e, void *a)
 			&e->bg, 
 			cpymo_str_pure(album->current_bg_name),
 			cpymo_str_pure("BG_NOFADE"),
-			album->current_bg_x, album->current_bg_y, 0);
+			album->current_bg_x, album->current_bg_y, 0, 1.0f);
 		free(album->current_bg_name);
 	}
 }

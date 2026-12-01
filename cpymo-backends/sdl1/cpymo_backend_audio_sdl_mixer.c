@@ -341,6 +341,24 @@ bool cpymo_audio_se_any_looping(cpymo_audio_system *s)
 {
 	return cpymo_audio_channel_is_looping(CPYMO_AUDIO_CHANNEL_SE, s);
 }
+/* SDL_mixer 自己混音，淡出退化成立即停。 */
+void cpymo_audio_fade_out(struct cpymo_engine *e, size_t cid, float seconds) {}
+
+void cpymo_audio_bgm_fade_out(struct cpymo_engine *e, float seconds)
+{
+	cpymo_audio_bgm_stop(e);
+}
+
+void cpymo_audio_se_fade_out_at(struct cpymo_engine *e, int se_index, float seconds)
+{
+	cpymo_audio_se_stop(e);
+}
+
+void cpymo_audio_vo_fade_out(struct cpymo_engine *e, float seconds)
+{
+	cpymo_audio_vo_stop(e);
+}
+
 
 #endif
 

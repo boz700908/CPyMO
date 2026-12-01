@@ -254,6 +254,25 @@ static void cpymo_audio_channel_mix_samples(uint8_t *dst, size_t len, cpymo_audi
 {
 	const cpymo_backend_audio_info *info = cpymo_backend_audio_get_info();
 
+	/* 淡出：按这一块样本的时长推进，淡完就停这一路（不阻塞脚本） */
+	if (c->fade_total > 0.0f) {
+		size_t bytes_per_sample =
+			(info->format == cpymo_backend_audio_s16) ? 2 : 4;
+		size_t frames = len / (info->channels * bytes_per_sample);
+		float dur = info->freq > 0 ? (float)frames / (float)info->freq : 0.0f;
+
+		c->fade_left -= dur;
+		if (c->fade_left <= 0.0f) {
+			c->volume = c->fade_from;
+			c->enabled = false;
+			c->fade_total = 0.0f;
+			c->fade_left = 0.0f;
+			return;
+		}
+
+		c->volume = c->fade_from * (c->fade_left / c->fade_total);
+	}
+
 	while (len > 0) {
 		uint8_t *src = c->converted_buf + c->converted_frame_current_offset;
 		size_t src_size = c->converted_buf_size - c->converted_frame_current_offset;
@@ -498,6 +517,9 @@ void cpymo_audio_init(cpymo_audio_system *s)
 		s->channels[i].converted_buf = NULL;
 		s->channels[i].converted_buf_all_size = 0;
 		s->channels[i].volume = 0;
+		s->channels[i].fade_left = 0;
+		s->channels[i].fade_total = 0;
+		s->channels[i].fade_from = 1;
 	}
 
 	s->bgm_name = NULL;
@@ -679,6 +701,51 @@ void cpymo_audio_set_se_volume(cpymo_audio_system *s, float vol)
 float cpymo_audio_get_se_volume(const cpymo_audio_system *s)
 {
 	return cpymo_audio_get_channel_volume(CPYMO_AUDIO_CHANNEL_SE, s);
+}
+
+void cpymo_audio_fade_out(cpymo_engine *e, size_t cid, float seconds)
+{
+	if (cid >= CPYMO_AUDIO_MAX_CHANNELS || !e->audio.enabled) return;
+
+	cpymo_audio_channel *c = &e->audio.channels[cid];
+
+	if (seconds <= 0.0f) {
+		cpymo_audio_channel_reset(c);
+		return;
+	}
+
+	if (c->fade_total <= 0.0f)
+		c->fade_from = c->volume > 0.0001f ? c->volume : 1.0f;
+
+	c->fade_total = seconds;
+	c->fade_left = seconds;
+}
+
+void cpymo_audio_bgm_fade_out(cpymo_engine *e, float seconds)
+{
+	if (e->audio.bgm_name) {
+		free(e->audio.bgm_name);
+		e->audio.bgm_name = NULL;
+	}
+	cpymo_audio_fade_out(e, CPYMO_AUDIO_CHANNEL_BGM, seconds);
+}
+
+void cpymo_audio_se_fade_out_at(cpymo_engine *e, int se_index, float seconds)
+{
+	if (se_index < 0) se_index = 0;
+	if (se_index >= CPYMO_AUDIO_SE_CHANNELS) se_index = CPYMO_AUDIO_SE_CHANNELS - 1;
+
+	if (e->audio.se_names[se_index]) {
+		free(e->audio.se_names[se_index]);
+		e->audio.se_names[se_index] = NULL;
+	}
+
+	cpymo_audio_fade_out(e, CPYMO_AUDIO_CHANNEL_SE + se_index, seconds);
+}
+
+void cpymo_audio_vo_fade_out(cpymo_engine *e, float seconds)
+{
+	cpymo_audio_fade_out(e, CPYMO_AUDIO_CHANNEL_VO, seconds);
 }
 
 bool cpymo_audio_se_any_playing(cpymo_audio_system *s)
@@ -904,6 +971,10 @@ float cpymo_audio_get_se_volume(const cpymo_audio_system *s)
 { return s->volumes[CPYMO_AUDIO_CHANNEL_SE]; }
 
 bool cpymo_audio_se_any_playing(cpymo_audio_system *s) { return false; }
+void cpymo_audio_fade_out(struct cpymo_engine *e, size_t cid, float seconds) {}
+void cpymo_audio_bgm_fade_out(struct cpymo_engine *e, float seconds) {}
+void cpymo_audio_se_fade_out_at(struct cpymo_engine *e, int se_index, float seconds) {}
+void cpymo_audio_vo_fade_out(struct cpymo_engine *e, float seconds) {}
 bool cpymo_audio_se_any_looping(cpymo_audio_system *s) { return false; }
 
 error_t cpymo_audio_vo_play(struct cpymo_engine *e, cpymo_str voname)
