@@ -1854,7 +1854,9 @@ static error_t cpymo_interpreter_dispatch(cpymo_str command, cpymo_interpreter *
 				free(engine->extra_bgm);
 				engine->extra_bgm = NULL;
 			}
-			return cpymo_scene_gallery_enter(engine);
+			/* 鉴赏页打不开（没有 scene_list 之类）就照常换脚本，别把脚本卡死 */
+			if (cpymo_scene_gallery_enter(engine) == CPYMO_ERR_SUCC)
+				return CPYMO_ERR_SUCC;
 		}
 
 		POP_ARG(script_name);
