@@ -341,16 +341,22 @@ error_t cpymo_music_box_enter(cpymo_engine *e)
 		if (music_file.len == 0) continue;
 
 		box->music_filename[i] = music_file;
-		if (music_unlock.len > 0) {
-			box->music_unlocked[i] = cpymo_vars_get(&e->vars, music_unlock) != 0;
+		if (music_unlock.len == 0) {
+			/* 没写第 3 列：老规矩，全部解锁（旧游戏就是这么用的） */
+			box->music_unlocked[i] = true;
 		}
-		else {
-			/* 没写解锁变量：听过这首 BGM 就算解锁（原作就是这么记的） */
+		else if (cpymo_str_equals_str(music_unlock, "played")
+			|| cpymo_str_equals_str(music_unlock, "-")) {
+			/* 显式写 played / -：听过这首才算解锁 */
 			uint64_t h;
 			cpymo_str_hash_init(&h);
 			cpymo_str_hash_append_cstr(&h, "bgm:");
 			cpymo_str_hash_append(&h, music_file);
 			box->music_unlocked[i] = cpymo_hash_flags_check(&e->flags, h);
+		}
+		else {
+			/* 否则当变量名：非 0 才算解锁 */
+			box->music_unlocked[i] = cpymo_vars_get(&e->vars, music_unlock) != 0;
 		}
 
 #ifdef ENABLE_TEXT_EXTRACT
