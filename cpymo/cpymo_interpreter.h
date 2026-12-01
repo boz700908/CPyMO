@@ -21,8 +21,6 @@ struct cpymo_interpreter {
 	/* 鉴赏页选完场景后挂在这里，下一步自动切脚本 */
 	char *pending_change;
 
-	/* 上一次标记过「已进入」的脚本（场景鉴赏的 -/played 用） */
-	cpymo_script *scene_marked;
 
 	struct {
 		size_t cur_line;

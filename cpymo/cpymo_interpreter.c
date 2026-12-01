@@ -39,7 +39,6 @@ void cpymo_interpreter_init(
 		out->script->script_content_len);
 	out->no_more_content = false;
 	out->pending_change = NULL;
-	out->scene_marked = NULL;
 	out->caller = caller;
 	out->checkpoint.cur_line = 0;
 }
@@ -187,19 +186,6 @@ error_t cpymo_interpreter_execute_step(cpymo_interpreter * interpreter, cpymo_en
 		free(target);
 
 		return change_err;
-	}
-
-	/* 进入过的脚本记一笔：场景鉴赏里写 -/played 的条目按这个解锁 */
-	if (interpreter->scene_marked != interpreter->script) {
-		interpreter->scene_marked = interpreter->script;
-		if (interpreter->script && interpreter->script->script_name) {
-			uint64_t scene_hash;
-			cpymo_str_hash_init(&scene_hash);
-			cpymo_str_hash_append_cstr(&scene_hash, "scene:");
-			cpymo_str_hash_append_cstr(
-				&scene_hash, interpreter->script->script_name);
-			cpymo_hash_flags_add(&engine->flags, scene_hash);
-		}
 	}
 
 	cpymo_str command =
@@ -1758,22 +1744,6 @@ static error_t cpymo_interpreter_dispatch(cpymo_str command, cpymo_interpreter *
 	}
 
 	D("label") {
-		/* 到达过的标签记一笔：场景鉴赏里「脚本#标签 + -/played」按这个解锁 */
-		POP_ARG(label_name);
-		cpymo_str_trim(&label_name);
-
-		if (!IS_EMPTY(label_name) && interpreter->script &&
-			interpreter->script->script_name) {
-			uint64_t h;
-			cpymo_str_hash_init(&h);
-			cpymo_str_hash_append_cstr(&h, "scene:");
-			cpymo_str_hash_append_cstr(
-				&h, interpreter->script->script_name);
-			cpymo_str_hash_append_cstr(&h, "#");
-			cpymo_str_hash_append(&h, label_name);
-			cpymo_hash_flags_add(&engine->flags, h);
-		}
-
 		CONT_NEXTLINE;
 	}
 
