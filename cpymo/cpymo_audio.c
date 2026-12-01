@@ -501,7 +501,8 @@ void cpymo_audio_init(cpymo_audio_system *s)
 	}
 
 	s->bgm_name = NULL;
-	s->se_name = NULL;
+	for (size_t i = 0; i < CPYMO_AUDIO_SE_CHANNELS; ++i)
+		s->se_names[i] = NULL;
 }
 
 void cpymo_audio_free(cpymo_audio_system *s)
@@ -524,7 +525,8 @@ void cpymo_audio_free(cpymo_audio_system *s)
 	s->enabled = false;
 
 	if (s->bgm_name) free(s->bgm_name);
-	if (s->se_name) free(s->se_name);
+	for (size_t i = 0; i < CPYMO_AUDIO_SE_CHANNELS; ++i)
+		if (s->se_names[i]) free(s->se_names[i]);
 }
 
 bool cpymo_audio_channel_get_samples(void **samples, size_t *len, size_t cid, cpymo_audio_system *s)
@@ -574,7 +576,7 @@ bool cpymo_audio_enabled(cpymo_engine * e)
 
 bool cpymo_audio_wait_se(struct cpymo_engine *e, float d)
 {
-	if (e->audio.channels[CPYMO_AUDIO_CHANNEL_SE].loop) {
+	if (cpymo_audio_se_any_looping(&e->audio)) {
 		printf("[Error] Can not wait a looping SE.\n");
 		return true;
 	}
@@ -583,7 +585,7 @@ bool cpymo_audio_wait_se(struct cpymo_engine *e, float d)
 		return true;
 	}
 
-	return !e->audio.channels[CPYMO_AUDIO_CHANNEL_SE].enabled;
+	return !cpymo_audio_se_any_playing(&e->audio);
 }
 
 static error_t cpymo_audio_high_level_play_file_on_filesystem(
@@ -668,6 +670,32 @@ void cpymo_audio_set_channel_volume(size_t cid, cpymo_audio_system *s, float vol
 	s->channels[cid].volume = vol;
 }
 
+void cpymo_audio_set_se_volume(cpymo_audio_system *s, float vol)
+{
+	for (size_t i = 0; i < CPYMO_AUDIO_SE_CHANNELS; ++i)
+		cpymo_audio_set_channel_volume(CPYMO_AUDIO_CHANNEL_SE + i, s, vol);
+}
+
+float cpymo_audio_get_se_volume(const cpymo_audio_system *s)
+{
+	return cpymo_audio_get_channel_volume(CPYMO_AUDIO_CHANNEL_SE, s);
+}
+
+bool cpymo_audio_se_any_playing(cpymo_audio_system *s)
+{
+	for (size_t i = 0; i < CPYMO_AUDIO_SE_CHANNELS; ++i)
+		if (s->channels[CPYMO_AUDIO_CHANNEL_SE + i].enabled) return true;
+	return false;
+}
+
+bool cpymo_audio_se_any_looping(cpymo_audio_system *s)
+{
+	for (size_t i = 0; i < CPYMO_AUDIO_SE_CHANNELS; ++i)
+		if (s->channels[CPYMO_AUDIO_CHANNEL_SE + i].enabled &&
+			s->channels[CPYMO_AUDIO_CHANNEL_SE + i].loop) return true;
+	return false;
+}
+
 error_t cpymo_audio_bgm_play(cpymo_engine *e, cpymo_str bgmname, bool loop)
 {
 	if (e->audio.bgm_name) {
@@ -701,38 +729,56 @@ void cpymo_audio_bgm_stop(cpymo_engine * engine)
 	}
 }
 
-error_t cpymo_audio_se_play(cpymo_engine * e, cpymo_str sename, bool loop)
+error_t cpymo_audio_se_play_at(
+	cpymo_engine *e, cpymo_str sename, bool loop, int se_index)
 {
-	if (e->audio.se_name) {
-		free(e->audio.se_name);
-		e->audio.se_name = NULL;
+	if (se_index < 0) se_index = 0;
+	if (se_index >= CPYMO_AUDIO_SE_CHANNELS) se_index = CPYMO_AUDIO_SE_CHANNELS - 1;
+
+	if (e->audio.se_names[se_index]) {
+		free(e->audio.se_names[se_index]);
+		e->audio.se_names[se_index] = NULL;
 	}
 
 	if (loop) {
-		char *se_name = (char *)realloc(e->audio.se_name, sename.len + 1);
+		char *se_name = (char *)malloc(sename.len + 1);
 		if (se_name) {
 			cpymo_str_copy(se_name, sename.len + 1, sename);
-			e->audio.se_name = se_name;
+			e->audio.se_names[se_index] = se_name;
 		}
 	}
 
 	return cpymo_audio_high_level_play(
 		e, sename, &cpymo_assetloader_get_se_path,
 		e->assetloader.use_pkg_se ? &e->assetloader.pkg_se : NULL,
-		CPYMO_AUDIO_CHANNEL_SE, loop);
+		CPYMO_AUDIO_CHANNEL_SE + se_index, loop);
 }
 
-void cpymo_audio_se_stop(cpymo_engine *e)
+error_t cpymo_audio_se_play(cpymo_engine *e, cpymo_str sename, bool loop)
 {
-	if (e->audio.se_name) {
-		free(e->audio.se_name);
-		e->audio.se_name = NULL;
+	return cpymo_audio_se_play_at(e, sename, loop, 0);
+}
+
+void cpymo_audio_se_stop_at(cpymo_engine *e, int se_index)
+{
+	if (se_index < 0) se_index = 0;
+	if (se_index >= CPYMO_AUDIO_SE_CHANNELS) se_index = CPYMO_AUDIO_SE_CHANNELS - 1;
+
+	if (e->audio.se_names[se_index]) {
+		free(e->audio.se_names[se_index]);
+		e->audio.se_names[se_index] = NULL;
 	}
 
 	if (e->audio.enabled) {
 		cpymo_audio_channel_reset(
-			&e->audio.channels[CPYMO_AUDIO_CHANNEL_SE]);
+			&e->audio.channels[CPYMO_AUDIO_CHANNEL_SE + se_index]);
 	}
+}
+
+void cpymo_audio_se_stop(cpymo_engine *e)
+{
+	for (int i = 0; i < CPYMO_AUDIO_SE_CHANNELS; ++i)
+		cpymo_audio_se_stop_at(e, i);
 }
 
 error_t cpymo_audio_vo_play(cpymo_engine * e, cpymo_str voname)
@@ -759,9 +805,15 @@ const char * cpymo_audio_get_bgm_name(cpymo_engine * e)
 	return e->audio.bgm_name;
 }
 
-const char * cpymo_audio_get_se_name(cpymo_engine * e)
+const char * cpymo_audio_get_se_name(cpymo_engine *e)
 {
-	return e->audio.se_name;
+	return cpymo_audio_get_se_name_at(e, 0);
+}
+
+const char * cpymo_audio_get_se_name_at(cpymo_engine *e, int se_index)
+{
+	if (se_index < 0 || se_index >= CPYMO_AUDIO_SE_CHANNELS) return NULL;
+	return e->audio.se_names[se_index];
 }
 
 bool cpymo_audio_channel_is_playing(size_t cid, cpymo_audio_system *s)
@@ -832,6 +884,27 @@ error_t cpymo_audio_se_play(struct cpymo_engine *e, cpymo_str sename, bool loop)
 { return CPYMO_ERR_SUCC; }
 
 void cpymo_audio_se_stop(struct cpymo_engine *e) {}
+
+error_t cpymo_audio_se_play_at(
+	struct cpymo_engine *e, cpymo_str sename, bool loop, int se_index)
+{ return CPYMO_ERR_SUCC; }
+
+void cpymo_audio_se_stop_at(struct cpymo_engine *e, int se_index) {}
+
+const char * cpymo_audio_get_se_name_at(struct cpymo_engine *e, int se_index)
+{ return ""; }
+
+void cpymo_audio_set_se_volume(cpymo_audio_system *s, float vol)
+{
+	for (size_t i = 0; i < CPYMO_AUDIO_SE_CHANNELS; ++i)
+		s->volumes[CPYMO_AUDIO_CHANNEL_SE + i] = vol;
+}
+
+float cpymo_audio_get_se_volume(const cpymo_audio_system *s)
+{ return s->volumes[CPYMO_AUDIO_CHANNEL_SE]; }
+
+bool cpymo_audio_se_any_playing(cpymo_audio_system *s) { return false; }
+bool cpymo_audio_se_any_looping(cpymo_audio_system *s) { return false; }
 
 error_t cpymo_audio_vo_play(struct cpymo_engine *e, cpymo_str voname)
 { return CPYMO_ERR_SUCC; }

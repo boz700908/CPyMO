@@ -372,4 +372,43 @@ const char *cpymo_audio_get_se_name(struct cpymo_engine *e)
 	return se_name;
 }
 
+const char *cpymo_audio_get_se_name_at(struct cpymo_engine *e, int se_index)
+{
+	if (se_index != 0) return NULL;
+	return cpymo_audio_get_se_name(e);
+}
+
+/* 这个后端只有一路 SE；多路接口退化成第 1 路。 */
+error_t cpymo_audio_se_play_at(
+	struct cpymo_engine *e, cpymo_str sename, bool loop, int se_index)
+{
+	return cpymo_audio_se_play(e, sename, loop);
+}
+
+void cpymo_audio_se_stop_at(struct cpymo_engine *e, int se_index)
+{
+	cpymo_audio_se_stop(e);
+}
+
+void cpymo_audio_set_se_volume(cpymo_audio_system *s, float vol)
+{
+	cpymo_audio_set_channel_volume(CPYMO_AUDIO_CHANNEL_SE, s, vol);
+}
+
+float cpymo_audio_get_se_volume(const cpymo_audio_system *s)
+{
+	return cpymo_audio_get_channel_volume(CPYMO_AUDIO_CHANNEL_SE, s);
+}
+
+bool cpymo_audio_se_any_playing(cpymo_audio_system *s)
+{
+	return cpymo_audio_channel_is_playing(CPYMO_AUDIO_CHANNEL_SE, s);
+}
+
+bool cpymo_audio_se_any_looping(cpymo_audio_system *s)
+{
+	return cpymo_audio_channel_is_looping(CPYMO_AUDIO_CHANNEL_SE, s);
+}
+
 #endif
+

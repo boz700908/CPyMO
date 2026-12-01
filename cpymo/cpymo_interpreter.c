@@ -1218,9 +1218,20 @@ static error_t cpymo_interpreter_dispatch(cpymo_str command, cpymo_interpreter *
 		int id = cpymo_str_atoi(id_str);
 		POS(x, y, x_str, y_str);
 
-		int coord_mode = IS_EMPTY(coord_mode_str) ? 5 : cpymo_str_atoi(coord_mode_str);
+		POP_ARG(time_str);
 
-		cpymo_charas_pos(engine, id, coord_mode, x, y);
+		int coord_mode = IS_EMPTY(coord_mode_str) ? 5 : cpymo_str_atoi(coord_mode_str);
+		float time = IS_EMPTY(time_str) ? 0.0f : (float)cpymo_str_atoi(time_str) / 1000.0f;
+
+		if (time > 0.0f) {
+			err = cpymo_charas_tween_pos(engine, id, coord_mode, x, y, time);
+			CPYMO_THROW(err);
+			cpymo_charas_wait(engine);
+		}
+		else {
+			cpymo_charas_pos(engine, id, coord_mode, x, y);
+		}
+
 		return CPYMO_ERR_SUCC;
 	}
 
@@ -2262,26 +2273,44 @@ static error_t cpymo_interpreter_dispatch(cpymo_str command, cpymo_interpreter *
 	D("se") {
 		POP_ARG(filename); ENSURE(filename);
 		POP_ARG(isloop_s);
+		POP_ARG(se_index_s);
 
 		bool isloop = false;
 		if (cpymo_str_equals_str(isloop_s, "1"))
 			isloop = true;
 
-		cpymo_audio_se_stop(engine);
+		/* 第 3 个参数是 SE 通道号（原作 se.id），1 基；省略即第 1 路。
+		   同一路再播只会顶掉自己，别的路照常响。 */
+		int se_index = IS_EMPTY(se_index_s) ? 0 : cpymo_str_atoi(se_index_s) - 1;
+		if (se_index < 0) se_index = 0;
+		if (se_index >= CPYMO_AUDIO_SE_CHANNELS)
+			se_index = CPYMO_AUDIO_SE_CHANNELS - 1;
 
 		float vol = cpymo_audio_get_channel_volume(
 			CPYMO_AUDIO_CHANNEL_VO, &engine->audio);
 
 		if (isloop || (!cpymo_engine_skipping(engine) && vol > 0)) {
-			error_t err = cpymo_audio_se_play(engine, filename, isloop);
+			error_t err = cpymo_audio_se_play_at(
+				engine, filename, isloop, se_index);
 			CPYMO_THROW(err);
+		}
+		else {
+			cpymo_audio_se_stop_at(engine, se_index);
 		}
 
 		CONT_NEXTLINE;
 	}
 
 	D("se_stop") {
-		cpymo_audio_se_stop(engine);
+		POP_ARG(se_index_s);
+
+		if (IS_EMPTY(se_index_s)) {
+			cpymo_audio_se_stop(engine);
+		}
+		else {
+			cpymo_audio_se_stop_at(engine, cpymo_str_atoi(se_index_s) - 1);
+		}
+
 		CONT_NEXTLINE;
 	}
 
@@ -2303,6 +2332,11 @@ static error_t cpymo_interpreter_dispatch(cpymo_str command, cpymo_interpreter *
 
 		cpymo_backlog_record_write_vo(&engine->backlog, filename);
 
+		CONT_NEXTLINE;
+	}
+
+	D("vo_stop") {
+		cpymo_audio_vo_stop(engine);
 		CONT_NEXTLINE;
 	}
 

@@ -47,7 +47,8 @@ typedef struct {
 	float current_time;
 	float video_current_frame_time;
 
-	char *current_bgm_name, *current_se_name;
+	char *current_bgm_name;
+	char *current_se_names[CPYMO_AUDIO_SE_CHANNELS];
 
 	bool has_audio_track;
 } cpymo_movie;
@@ -208,16 +209,20 @@ static void cpymo_movie_delete(cpymo_engine *e, void *ui_data)
 		   本来也不该重放。 */
 		cpymo_audio_se_stop(e);
 
-		if (m->current_se_name) {
-			cpymo_audio_se_play(
-				e,
-				cpymo_str_pure(m->current_se_name),
-				true);
+		for (int i = 0; i < CPYMO_AUDIO_SE_CHANNELS; ++i) {
+			if (m->current_se_names[i]) {
+				cpymo_audio_se_play_at(
+					e,
+					cpymo_str_pure(m->current_se_names[i]),
+					true,
+					i);
+			}
 		}
 	}
 
 	if (m->current_bgm_name) free(m->current_bgm_name);
-	if (m->current_se_name) free(m->current_se_name);
+	for (int i = 0; i < CPYMO_AUDIO_SE_CHANNELS; ++i)
+		if (m->current_se_names[i]) free(m->current_se_names[i]);
 
 	if (m->video_frame) av_frame_free(&m->video_frame);
 	if (m->packet) av_packet_free(&m->packet);
@@ -239,7 +244,8 @@ static void cpymo_movie_delete(cpymo_engine *e, void *ui_data)
 
 error_t cpymo_movie_play(cpymo_engine * e, cpymo_str videoname)
 {
-	char *current_bgm_name = NULL, *current_se_name = NULL;
+	char *current_bgm_name = NULL;
+	char *current_se_names[CPYMO_AUDIO_SE_CHANNELS] = { NULL };
 
 	{
 		const char *name = cpymo_audio_get_bgm_name(e);
@@ -251,10 +257,12 @@ error_t cpymo_movie_play(cpymo_engine * e, cpymo_str videoname)
 
 	/* bgm_name / se_name 只在循环播放时才有值，正好就是「需要恢复的循环事件」。 */
 	{
-		const char *name = cpymo_audio_get_se_name(e);
-		if (name && *name) {
-			current_se_name = (char *)malloc(strlen(name) + 1);
-			if (current_se_name) strcpy(current_se_name, name);
+		for (int i = 0; i < CPYMO_AUDIO_SE_CHANNELS; ++i) {
+			const char *name = cpymo_audio_get_se_name_at(e, i);
+			if (name && *name) {
+				current_se_names[i] = (char *)malloc(strlen(name) + 1);
+				if (current_se_names[i]) strcpy(current_se_names[i], name);
+			}
 		}
 	}
 
@@ -264,7 +272,8 @@ error_t cpymo_movie_play(cpymo_engine * e, cpymo_str videoname)
 		   （原来这里会停掉 bgm/se/vo 且事后不再恢复，音乐永久消失）。 */
 		printf("[Warning] This platform does not support video playing.\n");
 		if (current_bgm_name) free(current_bgm_name);
-		if (current_se_name) free(current_se_name);
+		for (int i = 0; i < CPYMO_AUDIO_SE_CHANNELS; ++i)
+			if (current_se_names[i]) free(current_se_names[i]);
 		return CPYMO_ERR_SUCC;
 	case cpymo_backend_movie_how_to_play_send_surface:
 		break;
@@ -287,7 +296,8 @@ error_t cpymo_movie_play(cpymo_engine * e, cpymo_str videoname)
 	#endif
 
 	m->current_bgm_name = current_bgm_name;
-	m->current_se_name = current_se_name;
+	for (int i = 0; i < CPYMO_AUDIO_SE_CHANNELS; ++i)
+		m->current_se_names[i] = current_se_names[i];
 	m->has_audio_track = false;
 	m->format_context = NULL;
 	m->video_codec_context = NULL;

@@ -643,7 +643,7 @@ static int cpymo_lua_api_cpymo_audio(lua_State *l)
     cpymo_engine *e = cpymo_lua_state_get_engine(l);
     cpymo_audio_system *audio = &e->audio;
     static const char *const names[CPYMO_AUDIO_MAX_CHANNELS] = {
-        "bgm", "se", "vo"
+        "bgm", "se", "se2", "se3", "se4", "vo"
     };
 
     lua_newtable(l);
@@ -654,8 +654,10 @@ static int cpymo_lua_api_cpymo_audio(lua_State *l)
         const char *name = NULL;
         if (i == (size_t)CPYMO_AUDIO_CHANNEL_BGM) {
             name = cpymo_audio_get_bgm_name(e);
-        } else if (i == (size_t)CPYMO_AUDIO_CHANNEL_SE) {
-            name = cpymo_audio_get_se_name(e);
+        } else if (i >= (size_t)CPYMO_AUDIO_CHANNEL_SE &&
+                   i < (size_t)CPYMO_AUDIO_CHANNEL_VO) {
+            name = cpymo_audio_get_se_name_at(
+                e, (int)(i - (size_t)CPYMO_AUDIO_CHANNEL_SE));
         }
 
         lua_newtable(l);

@@ -127,7 +127,7 @@ error_t cpymo_engine_init(cpymo_engine *out, const char *gamedir)
 	{
 		float v = cpymo_utils_clamp(out->gameconfig.bgmvolume, 0, 5) * 0.2f;
 		cpymo_audio_set_channel_volume(CPYMO_AUDIO_CHANNEL_BGM, &out->audio, v);
-		cpymo_audio_set_channel_volume(CPYMO_AUDIO_CHANNEL_SE, &out->audio, v);
+		cpymo_audio_set_se_volume(&out->audio, v);
 		v = cpymo_utils_clamp(out->gameconfig.vovolume, 0, 5) * 0.2f;
 		cpymo_audio_set_channel_volume(CPYMO_AUDIO_CHANNEL_VO, &out->audio, v);
 	}

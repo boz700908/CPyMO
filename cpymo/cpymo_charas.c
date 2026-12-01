@@ -351,6 +351,24 @@ error_t cpymo_charas_pos(cpymo_engine *e, int chara_id, int coord_mode, float x,
 	return CPYMO_ERR_SUCC;
 }
 
+error_t cpymo_charas_tween_pos(
+	cpymo_engine *e, int chara_id, int coord_mode, float x, float y, float time)
+{
+	struct cpymo_chara *c = NULL;
+	error_t err = cpymo_charas_find(&e->charas, &c, chara_id);
+	CPYMO_THROW(err);
+
+	err = cpymo_chara_convert_to_mode0_pos(e, c, coord_mode, &x, &y);
+	CPYMO_THROW(err);
+
+	cpymo_tween_to(&c->pos_x, x, time);
+	cpymo_tween_to(&c->pos_y, y, time);
+
+	cpymo_engine_request_redraw(e);
+
+	return CPYMO_ERR_SUCC;
+}
+
 static void cpymo_charas_stop_all_anime(cpymo_engine *e)
 {
 #ifdef LOW_FRAME_RATE

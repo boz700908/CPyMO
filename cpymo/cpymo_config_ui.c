@@ -412,8 +412,7 @@ static void cpymo_config_ui_refresh_items(cpymo_engine *e)
 		0, 
 		10, 
 		(int)roundf(
-			cpymo_audio_get_channel_volume(
-				CPYMO_AUDIO_CHANNEL_SE, &e->audio) * 10),
+			cpymo_audio_get_se_volume(&e->audio) * 10),
 		true);
 
 	INIT_ITEM(
@@ -690,7 +689,7 @@ JUST_REFRESH:
 		cpymo_audio_set_channel_volume(CPYMO_AUDIO_CHANNEL_BGM, &e->audio, (float)val / 10.0f);
 		break;
 	case ITEM_SE_VOL:
-		cpymo_audio_set_channel_volume(CPYMO_AUDIO_CHANNEL_SE, &e->audio, (float)val / 10.0f);
+		cpymo_audio_set_se_volume(&e->audio, (float)val / 10.0f);
 		break;
 	case ITEM_VO_VOL:
 		cpymo_audio_set_channel_volume(CPYMO_AUDIO_CHANNEL_VO, &e->audio, (float)val / 10.0f);

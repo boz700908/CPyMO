@@ -307,8 +307,8 @@ bool cpymo_say_wait_process_auto_mode(cpymo_engine *e, float dt, bool prev_wait_
 	if (e->say.auto_mode_timer < 0) e->say.auto_mode_timer = auto_mode_time;
 	
 	if (!cpymo_audio_channel_is_playing(CPYMO_AUDIO_CHANNEL_VO, &e->audio) &&
-		(!cpymo_audio_channel_is_playing(CPYMO_AUDIO_CHANNEL_SE, &e->audio) || 
-			cpymo_audio_channel_is_looping(CPYMO_AUDIO_CHANNEL_SE, &e->audio)) &&
+		(!cpymo_audio_se_any_playing(&e->audio) ||
+			cpymo_audio_se_any_looping(&e->audio)) &&
 		!e->input.hide_window && !e->input.hide_window)
 		e->say.auto_mode_timer -= dt;
 
