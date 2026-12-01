@@ -832,7 +832,7 @@ PyMO 游戏通常是两种形态之一：
 | CG / 音乐鉴赏 | `#album` + `album_list.txt`、`#music` | 音乐鉴赏没有解锁判定，列出来就能听；CG 的图只从 `bg/` 里加载（6.1） |
 | 一次点击触发多处变化 | 逐条发命令：`#bg` 一条、`#chara` 一条、`#se` 一条 | 命令逐条执行，只有带时间的命令会阻塞 |
 
-格式上的硬线在 7.4 与 8.2：图片格式由 `bgformat`、`charaformat` 等键决定；音频只认 ogg / mp3 / wav（`amr`、`aac` 不认，`midi` 看后端的 SDL_mixer 构建）；影片要后端链了 FFmpeg 才能播。80 条命令的完整参数见 [CPyMO 指令参考.md](CPyMO%20指令参考.md)。
+格式上的硬线在 7.4 与 8.2：图片格式由 `bgformat`、`charaformat` 等键决定；音频只认 ogg / mp3 / wav（`amr`、`aac` 不认，`midi` 看后端的 SDL_mixer 构建）；影片要后端链了 FFmpeg 才能播。81 条命令的完整参数见 [CPyMO 指令参考.md](CPyMO%20指令参考.md)。
 
 ### 9.6 其他引擎：素材提取与格式统一
 
