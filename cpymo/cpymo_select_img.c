@@ -489,14 +489,12 @@ error_t cpymo_select_img_update(cpymo_engine *e, cpymo_select_img *o, float dt)
 		}
 
 		if (CPYMO_INPUT_JUST_RELEASED(e, cancel) && !o->save_enabled) {
-			/* 取消 = 不选：把 FSEL 写成 -1 再退出。脚本里的 #if FSEL=0..N-1
-			   全部不成立，于是能顺着脚本往下走去「返回」上一级。
-			   原来是强行选中最后一项——菜单按返回会跳进别的条目。 */
-			cpymo_select_img_reset(o);
-			error_t err = cpymo_vars_set(
-				&e->vars, cpymo_str_pure("FSEL"), -1);
+			/* 取消 = 什么都不选，菜单保持打开（要退出就用脚本里的「返回」条目）。
+			   原来会**强行选中最后一项**：菜单里按返回常常跳进一个不相干的条目
+			   （比如从场景鉴赏退回菜单时被当成选了音乐鉴赏）。
+			   这里不写 FSEL、不关界面——对剧情选择支也安全，不会顺着 #if 链跑偏。 */
 			cpymo_engine_request_redraw(e);
-			return err;
+			return CPYMO_ERR_SUCC;
 		}
 
 		if (CPYMO_INPUT_JUST_RELEASED(e, mouse_button)) {
