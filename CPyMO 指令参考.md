@@ -1,6 +1,6 @@
 # CPyMO 指令参考（PyMO / YukimiScript 双写法）
 
-本文按引擎实际分派的 **74 条命令**逐条给出两种写法：
+本文按引擎实际分派的 **75 条命令**逐条给出两种写法：
 
 - **PyMO 脚本**：`.pymo` 文本，行首 `#命令名`，参数用**半角逗号**分隔，一行一条指令。
 - **YukimiScript**：`.ykm` 文本，行首 `@命令名`，参数用**空格**分隔，可选参数可写成 `--参数名 值`。
@@ -171,8 +171,9 @@ a:她把[Crimson](style=color~#DC143C)色的围巾系好。
 
 ### `chara_pos` — 更改立绘位置
 
-- PyMO：`#chara_pos id,new_x,new_y,coord_mode`
-- ykm：`@chara_pos id new_x new_y [coord_mode=cm5]`
+- PyMO：`#chara_pos id,new_x,new_y,coord_mode[,time]`
+- ykm：`@chara_pos id new_x new_y [coord_mode=cm5] [time=0]`
+- `time`（毫秒，可选）：大于 0 时做补间位移并阻塞脚本到移动结束；省略或 0 就是瞬时吸附（老行为）。
 
 ### `bg` — 加载背景
 
@@ -553,15 +554,22 @@ ykm 另有一套结构化条件（不需要标签）：
 
 ### `se` — 播放音效
 
-- PyMO：`#se file[,isloop]`（默认不循环）　ykm：`@se "file" [loop=false]`
+- PyMO：`#se file[,isloop[,id]]`（默认不循环）　ykm：`@se "file" [loop=false] [id=1]`
+- `id` 是 **SE 通道号 1–4**（默认 1，越界夹取）。同一通道再播只顶掉自己，其它通道继续响——引擎有 4 路 SE 同时播放。
 
 ### `se_stop` — 停止音效
 
-- PyMO：`#se_stop`　ykm：`@se_stop`
+- PyMO：`#se_stop[,id]`　ykm：`@se_stop [id=null]`
+- 带 `id` 只停那一路 SE；省略（或 `null`）停掉全部 SE。
 
 ### `vo` — 播放语音
 
 - PyMO：`#vo file`　ykm：`@vo "file"`
+
+### `vo_stop` — 停止语音
+
+- PyMO：`#vo_stop`　ykm：`@vo_stop`
+- 立即停掉正在播的语音（不再需要播一段静音文件去顶替）。
 
 ---
 
@@ -664,7 +672,7 @@ PyMO 侧不需要手写收尾行：`pymo2ykm.ps1` 会把单行语法展开成「
 
 ## 9. 覆盖与验证
 
-本文的命令集与引擎分派表一致（74 条：56 条基础命令 + 18 条多角色族与 `*_do` 收尾形态），
+本文的命令集与引擎分派表一致（75 条：57 条基础命令 + 18 条多角色族与 `*_do` 收尾形态），
 并用一份测试游戏在 ascii-art 后端上逐条执行过：非阻塞命令一次性跑完并断言状态，阻塞命令
 （`say`、`waitkey`、`wait_se`、`text`、`input`、`sel` 与 `select_*`、`album`、`music`、`config`、`intro`、`load`）
 各自在独立目录里用伪终端喂键跑通，全部无 `[Error]`。
