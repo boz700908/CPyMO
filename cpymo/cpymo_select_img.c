@@ -489,12 +489,12 @@ error_t cpymo_select_img_update(cpymo_engine *e, cpymo_select_img *o, float dt)
 		}
 
 		if (CPYMO_INPUT_JUST_RELEASED(e, cancel) && !o->save_enabled) {
-			/* 取消 = 什么都不选，菜单保持打开（要退出就用脚本里的「返回」条目）。
-			   原来会**强行选中最后一项**：菜单里按返回常常跳进一个不相干的条目
-			   （比如从场景鉴赏退回菜单时被当成选了音乐鉴赏）。
-			   这里不写 FSEL、不关界面——对剧情选择支也安全，不会顺着 #if 链跑偏。 */
-			cpymo_engine_request_redraw(e);
-			return CPYMO_ERR_SUCC;
+			o->current_selection = (int)o->all_selections - 1;
+			while (o->selections[o->current_selection].enabled == false 
+					|| (o->selections[o->current_selection].image == NULL
+						&& o->selections[o->current_selection].or_text == NULL))
+				o->current_selection--;
+			return cpymo_select_img_ok(e, o->current_selection, o->selections[o->current_selection].hash, o);
 		}
 
 		if (CPYMO_INPUT_JUST_RELEASED(e, mouse_button)) {
